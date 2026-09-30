@@ -97,9 +97,18 @@ def speech(base_url: str, text: str, voice: str, fmt: str) -> tuple[bytes, float
     return r.content, time.time() - t0
 
 
-def unload(base_url: str) -> None:
+def unload(base_url: str) -> float:
+    start = time.perf_counter()
     r = requests.post(f"{base_url}/dev/unload", timeout=60)
     r.raise_for_status()
+    return time.perf_counter() - start
+
+
+def reload(base_url: str) -> float:
+    start = time.perf_counter()
+    r = requests.post(f"{base_url}/dev/reload", timeout=600)
+    r.raise_for_status()
+    return time.perf_counter() - start
 
 
 def run_scenario(label, text, args) -> dict:
@@ -130,10 +139,11 @@ def run_scenario(label, text, args) -> dict:
     time.sleep(args.settle)         # steady loaded window
 
     mark("unload")                  # the drop we care about
-    unload(args.url)
+    unload_seconds = unload(args.url)
     time.sleep(args.settle)         # floor window
 
-    mark("reload (cold)")           # request after unload -> lazy reload
+    mark("reload (cold)")           # reload before the next request
+    reload_seconds = reload(args.url)
     audio2, gen_cold2 = speech(args.url, text, args.voice, args.format)
     mark("reloaded")
     time.sleep(args.settle)
@@ -164,6 +174,8 @@ def run_scenario(label, text, args) -> dict:
         "floor_after_unload_gb": round(floor, 3),
         "reclaimed_gb": round(reclaim, 3),
         "reclaimed_mib": round(reclaim * 1024, 1),
+        "unload_seconds": round(unload_seconds, 3),
+        "reload_seconds": round(reload_seconds, 3),
         "warm_gen_seconds": round(gen_warm, 2),
         "cold_reload_gen_seconds": round(cold_gen, 2),
         "reload_penalty_seconds": round(cold_gen - gen_warm, 2),
@@ -172,7 +184,7 @@ def run_scenario(label, text, args) -> dict:
         stats["audio_seconds"] = round(alen, 1)
         stats["warm_rtf"] = round(gen_warm / alen, 3)
     print(f"  -> reclaimed {stats['reclaimed_mib']} MiB on unload; "
-          f"reload cost +{stats['reload_penalty_seconds']}s")
+          f"unload={stats['unload_seconds']}s reload={stats['reload_seconds']}s")
 
     plot_path = os.path.join(SCRIPT_DIR, "output_plots", f"model_unload_{label}.png")
     plot_timeline(df, events, stats, loaded, floor, plot_path, label)
