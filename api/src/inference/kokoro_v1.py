@@ -1,5 +1,6 @@
 """Clean Kokoro implementation with controlled resource management."""
 
+import gc
 import os
 from typing import AsyncGenerator, Dict, Optional, Tuple, Union
 
@@ -464,6 +465,7 @@ class KokoroV1(BaseModelBackend):
             del pipeline
         self._pipelines.clear()
         self._voice_cache.clear()
+        gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
             torch.cuda.synchronize()

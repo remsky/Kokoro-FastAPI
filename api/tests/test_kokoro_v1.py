@@ -50,7 +50,8 @@ def test_clear_memory(mock_sync, mock_clear, kokoro_backend):
         mock_sync.assert_called_once()
 
 
-def test_unload_with_pipelines(kokoro_backend):
+@patch("api.src.inference.kokoro_v1.gc.collect")
+def test_unload_with_pipelines(mock_collect, kokoro_backend):
     """Test model unloading with multiple pipelines."""
     # Mock loaded state with multiple pipelines
     kokoro_backend._model = MagicMock()
@@ -66,6 +67,7 @@ def test_unload_with_pipelines(kokoro_backend):
     assert kokoro_backend._model is None
     assert kokoro_backend._pipelines == {}  # All pipelines should be cleared
     assert kokoro_backend._voice_cache == {}  # Voice tensors should be released
+    mock_collect.assert_called_once()
 
 
 @pytest.mark.asyncio

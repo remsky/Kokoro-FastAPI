@@ -10,6 +10,7 @@ Per-PR attribution and contributor credits are published automatically on the co
 - `/v1/audio/voices` entries carry the per-voice grades from [VOICES.md](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md), where graded; added in web player dropdown w/ hover for the target quality and training duration.
 
 ### Fixed
+- Model unload collects cyclic Python references before releasing the CUDA allocator cache.
 - `DEFAULT_VOICE_CODE` now applies on the speech endpoints and `/dev/generate_from_phonemes` (#514, #515 by @Christian-Sidak, #516).
 
 ## [v0.8.1] - 2026-08-24
