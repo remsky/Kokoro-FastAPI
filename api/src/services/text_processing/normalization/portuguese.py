@@ -25,6 +25,23 @@ class PortugueseNormalizer(Normalizer):
         re.IGNORECASE,
     )
     PERCENT_PATTERN = re.compile(r"(?<=\d)\s?%")
+    DATE_PATTERN = re.compile(
+        r"(?<![\w/.,])(?P<day>\d{1,2})/(?P<month>\d{1,2})/(?P<year>\d{4})(?![\w/]|[.,]\d)"
+    )
+    MONTHS = (
+        "janeiro",
+        "fevereiro",
+        "março",
+        "abril",
+        "maio",
+        "junho",
+        "julho",
+        "agosto",
+        "setembro",
+        "outubro",
+        "novembro",
+        "dezembro",
+    )
     TIME_PATTERN = re.compile(
         r"(?<![\w:])(?P<hour>\d{1,2})(?P<sep>[:h])(?P<minute>\d{2})(?:\s?(?:h|min|m)\b)?(?![\w:])",
         re.IGNORECASE,
@@ -67,6 +84,23 @@ class PortugueseNormalizer(Normalizer):
         "oitocentos": "oitocentas",
         "novecentos": "novecentas",
     }
+
+    def pass_order(self, options):
+        steps = super().pass_order(options)
+        index = steps.index(self.times)
+        return steps[:index] + (self.dates,) + steps[index:]
+
+    def dates(self, text: str) -> str:
+        def spell(match: re.Match[str]) -> str:
+            day, month = int(match.group("day")), int(match.group("month"))
+            if not 1 <= day <= 31 or not 1 <= month <= 12:
+                return match.group()
+            day_words = "primeiro" if day == 1 else num2words(day, lang="pt_BR")
+            # Years are read without the pause num2words puts after "mil".
+            year = num2words(int(match.group("year")), lang="pt_BR").replace(",", "")
+            return f"{day_words} de {self.MONTHS[month - 1]} de {year}"
+
+        return self.DATE_PATTERN.sub(spell, text)
 
     def units(self, text: str) -> str:
         return self.UNIT_PATTERN.sub(self._unit, text)
