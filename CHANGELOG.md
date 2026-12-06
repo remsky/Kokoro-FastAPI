@@ -6,6 +6,7 @@ Per-PR attribution and contributor credits are published automatically on the co
 
 ## [Unreleased]
 ### Added
+- Intel GPU support through `torch.xpu`: autodetected when no CUDA/MPS device is present, or set `DEVICE_TYPE=xpu`. Measured ~3.5x over CPU inference on a Core Ultra 7 155U iGPU (Windows native). An Intel Docker image is still open (#106)
 - Brazilian Portuguese text normalization for numbers, common currencies, times, and units (#392, #598)
 
 ### Fixed
