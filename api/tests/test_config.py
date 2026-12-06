@@ -1,6 +1,20 @@
 """Tests for settings loading."""
 
+import sys
+from types import SimpleNamespace
+
 from api.src.core.config import Settings, unrecognized_env_file_keys
+
+
+def _fake_torch(mps=False, cuda=False, xpu=False, has_xpu=True):
+    fake = SimpleNamespace(
+        backends=SimpleNamespace(mps=SimpleNamespace(is_available=lambda: mps)),
+        cuda=SimpleNamespace(is_available=lambda: cuda),
+    )
+    if has_xpu:
+        fake.xpu = SimpleNamespace(is_available=lambda: xpu)
+    return fake
+
 
 # keys removed from Settings, plus ones that were never fields, that a real .env may still carry
 STALE_KEYS = [
@@ -38,3 +52,15 @@ def test_unrecognized_keys_are_reported(tmp_path, monkeypatch):
 def test_no_env_file_reports_nothing(tmp_path, monkeypatch):
     monkeypatch.setitem(Settings.model_config, "env_file", str(tmp_path / "absent"))
     assert unrecognized_env_file_keys() == []
+
+
+def test_xpu_autodetected_when_no_other_gpu(monkeypatch):
+    """Many laptops ship only an Intel iGPU, so autodetect must reach xpu instead of falling to CPU."""
+    monkeypatch.setitem(sys.modules, "torch", _fake_torch(xpu=True))
+    assert Settings(use_gpu=True).get_device() == "xpu"
+
+
+def test_missing_xpu_attribute_falls_back_to_cpu(monkeypatch):
+    """torch wheels without an xpu module must not raise during device detection."""
+    monkeypatch.setitem(sys.modules, "torch", _fake_torch(has_xpu=False))
+    assert Settings(use_gpu=True).get_device() == "cpu"

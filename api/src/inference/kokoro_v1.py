@@ -195,6 +195,9 @@ class KokoroV1(BaseModelBackend):
                 # ROCm reports device "cuda", so this is the ROCm path too.
                 _configure_rocm_backend()
                 self._model = self._model.cuda()
+            elif self._device == "xpu":
+                # torch.xpu covers both Arc dGPUs and Core Ultra integrated GPUs.
+                self._model = self._model.to(torch.device("xpu"))
             else:
                 self._model = self._model.cpu()
 
