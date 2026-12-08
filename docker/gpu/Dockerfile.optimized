@@ -34,7 +34,7 @@ ARG GPU_EXTRA=gpu
 
 # --managed-python: noble ships a system 3.12; without the flag uv would pick it and skip /opt/uv-python, breaking the runtime COPY
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv venv --python 3.12 --managed-python && \
+    uv venv --python 3.13 --managed-python && \
     uv sync --frozen --extra ${GPU_EXTRA} --no-install-project
 
 # Stage 2: Runtime - `base` variant: cudart + NVIDIA_* env only; torch uses its pip CUDA/cuDNN copies, system ones were dead weight (#482)
