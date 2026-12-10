@@ -160,6 +160,20 @@ CASES = [
     ("9" * 400, "9" * 400),
     ("9" * 36, "9" * 36),
     ("9" * 40, "9" * 40),
+    # long integers keep every digit: float() rounds past 2**53
+    (
+        "Ticket 9007199254740993 is open",
+        "Ticket nine quadrillion, seven trillion, one hundred and ninety-nine billion, "
+        "two hundred and fifty-four million, seven hundred and forty thousand, "
+        "nine hundred and ninety-three is open",
+    ),
+    (
+        "Order 1234567890123456789 shipped",
+        "Order one quintillion, two hundred and thirty-four quadrillion, "
+        "five hundred and sixty-seven trillion, eight hundred and ninety billion, "
+        "one hundred and twenty-three million, four hundred and fifty-six thousand, "
+        "seven hundred and eighty-nine shipped",
+    ),
     ("$" + "9" * 36, " dollar " + "9" * 36),
     ("1.1." + "9" * 5000, "1.1." + "9" * 5000),
     ("The 1980S were loud", "The nineteen eighty S were loud"),

@@ -340,6 +340,9 @@ class EnglishNormalizer(Normalizer):
 
         return self.MONEY_PATTERN.sub(handle, text)
 
+    # inflect reads up to decillion (36 digits); longer runs stay with the phonemizer.
+    MAX_NUMBER_DIGITS = 36
+
     NUMBER_PATTERN = re.compile(
         NOT_GLUED_BEFORE + r"(-?)" + NUMBER_BODY + NUMBER_MULTIPLIER + NOT_GLUED_AFTER,
         re.IGNORECASE,
@@ -349,7 +352,16 @@ class EnglishNormalizer(Normalizer):
         @unchanged_on_error
         def handle(n: re.Match[str]) -> str:
             raw = n.group(2)
-            number = float(raw.replace(",", ""))
+            digits = raw.replace(",", "")
+            if "." in digits:
+                number: float | int = float(digits)
+            else:
+                # Read integers exactly: float() drops digits past 2**53, so a
+                # long id was spoken with the wrong numbers ("...993" as
+                # "...992"). Digit runs past inflect's range stay as they are.
+                if len(digits) >= self.MAX_NUMBER_DIGITS:
+                    return n.group()
+                number = int(digits)
 
             if n.group(1) == "-":
                 number *= -1
