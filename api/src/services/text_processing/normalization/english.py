@@ -291,11 +291,12 @@ class EnglishNormalizer(Normalizer):
     NUMBER_MULTIPLIER = r"((?: hundred| thousand| (?:[bm]|tr|quadr)illion|k|m|b)*)"
     MONEY_MULTIPLIER = r"((?: hundred| thousand| (?:[bm]|tr|quadr)illion|k|m|b|t)*)"
 
-    # The minus sign may come before or after the currency symbol: -$5 or $-5
+    # The minus sign may come before or after the currency symbol (-$5 or $-5),
+    # but not on both sides: -$-5 is left to the other passes.
     MONEY_PATTERN = re.compile(
-        r"(-?)(["
+        r"(?:(-)|(?<!-))(["
         + "".join(MONEY_UNITS.keys())
-        + r"])(-?)"
+        + r"])((?(1)|-?))"
         + NUMBER_BODY
         + MONEY_MULTIPLIER
         + NOT_GLUED_AFTER,
@@ -308,8 +309,8 @@ class EnglishNormalizer(Normalizer):
             bill, coin = MONEY_UNITS[m.group(2)]
             number = float(m.group(4).replace(",", ""))
 
-            sign = "-" if "-" in (m.group(1), m.group(3)) else ""
-            if sign:
+            minus = "-" if "-" in (m.group(1), m.group(3)) else ""
+            if minus:
                 number *= -1
 
             multiplier = translate_multiplier(m.group(5))
@@ -328,7 +329,7 @@ class EnglishNormalizer(Normalizer):
                 # $0.0012 per token): read the decimal number, not 499 or 12 cents.
                 if digits.startswith("."):
                     digits = "0" + digits
-                whole = INFLECT_ENGINE.number_to_words(sign + digits)
+                whole = INFLECT_ENGINE.number_to_words(minus + digits)
                 return f"{whole} {bills}"
 
             # Read the sign on its own: floor(-1.5) is -2, and int(-0.25) drops the minus.
