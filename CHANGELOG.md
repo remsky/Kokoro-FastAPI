@@ -8,6 +8,9 @@ Per-PR attribution and contributor credits are published automatically on the co
 ### Added
 - Brazilian Portuguese text normalization for numbers, common currencies, times, and units (#392, #598)
 
+### Security
+- PyTorch is 2.10.0 on CPU and NVIDIA builds (was 2.8.0). Before 2.10.0, a crafted `.pt` file could corrupt memory and possibly run code even when loaded with `weights_only=True`, which is how voice packs load (CVE-2026-24747, #622). ROCm stays on 2.8.0 until its image moves to ROCm 7.1
+
 ### Fixed
 - A URL that starts with `HTTPS://` or `Https://` is read as "https", not "http"
 - SSML `<voice>` names with characters outside valid voice names are ignored instead of emitting extra control tags

@@ -50,17 +50,17 @@ dependencies = [
 
 [project.optional-dependencies]
 gpu = [
-    "torch==2.8.0+cu126 ; platform_machine == 'x86_64'",
-    "torch==2.8.0+cu129 ; platform_machine == 'aarch64'",
+    "torch==2.10.0+cu126 ; platform_machine == 'x86_64'",
+    "torch==2.10.0+cu128 ; platform_machine == 'aarch64'",
 ]
 # Blackwell / RTX 50-series variant. cu128 wheels carry sm_120 kernels but
 # drop Maxwell/Pascal, so this is a separate extra rather than the default.
-# See #443. aarch64 already ships cu129 (Blackwell-capable) under both extras.
+# See #443. aarch64 ships cu128 (Blackwell-capable) under both extras; torch 2.10 has no cu129 wheels.
 gpu-cu128 = [
-    "torch==2.8.0+cu128 ; platform_machine == 'x86_64'",
-    "torch==2.8.0+cu129 ; platform_machine == 'aarch64'",
+    "torch==2.10.0+cu128 ; platform_machine == 'x86_64'",
+    "torch==2.10.0+cu128 ; platform_machine == 'aarch64'",
 ]
-cpu = ["torch==2.8.0"]
+cpu = ["torch==2.10.0"]
 rocm = [
     "torch==2.8.0+rocm6.4",
     "pytorch-triton-rocm>=3.2.0",
@@ -101,9 +101,9 @@ override-dependencies = [
 torch = [
     { index = "pytorch-cpu", extra = "cpu" },
     { index = "pytorch-cu126", extra = "gpu", marker = "platform_machine == 'x86_64'" },
-    { index = "pytorch-cu129", extra = "gpu", marker = "platform_machine == 'aarch64'" },
+    { index = "pytorch-cu128", extra = "gpu", marker = "platform_machine == 'aarch64'" },
     { index = "pytorch-cu128", extra = "gpu-cu128", marker = "platform_machine == 'x86_64'" },
-    { index = "pytorch-cu129", extra = "gpu-cu128", marker = "platform_machine == 'aarch64'" },
+    { index = "pytorch-cu128", extra = "gpu-cu128", marker = "platform_machine == 'aarch64'" },
     { index = "pytorch-rocm", extra = "rocm" },
 ]
 pytorch-triton-rocm = [
@@ -123,11 +123,6 @@ explicit = true
 [[tool.uv.index]]
 name = "pytorch-cu128"
 url = "https://download.pytorch.org/whl/cu128"
-explicit = true
-
-[[tool.uv.index]]
-name = "pytorch-cu129"
-url = "https://download.pytorch.org/whl/cu129"
 explicit = true
 
 [[tool.uv.index]]
