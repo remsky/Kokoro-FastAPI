@@ -39,3 +39,14 @@ def test_writer_encodes_at_the_requested_bit_rate():
         assert container.streams.audio[0].codec_context.bit_rate == 64000
     finally:
         container.close()
+
+
+def test_rejects_a_bit_rate_written_in_non_ascii_digits():
+    """isdigit() is true for digits int() cannot read, so the guard has to be ASCII-only."""
+    with pytest.raises(ValueError):
+        parse_output_format("mp3_44100_\u0666\u0664")
+
+
+def test_rejects_a_sample_rate_written_in_non_ascii_digits():
+    with pytest.raises(ValueError):
+        parse_output_format("mp3_\u0662\u0664\u0660\u0660\u0660_64")
