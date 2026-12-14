@@ -3,7 +3,7 @@
 import asyncio
 import base64
 import json
-from typing import Dict
+from typing import Dict, Optional
 
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from loguru import logger
@@ -26,17 +26,36 @@ router = APIRouter(tags=["ElevenLabs Compatible TTS"])
 
 FORMATS = {"pcm", "mp3"}
 SAMPLE_RATES = {8000, 16000, 22050, 24000, 32000, 44100, 48000}
+# Bit rates the mp3 encoder can produce, in kbps; ElevenLabs uses 32 to 192.
+MP3_BIT_RATES = {32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320}
 
 
-def parse_output_format(output_format: str) -> tuple[str, int]:
-    """Split an ElevenLabs output_format like pcm_24000 or mp3_44100_128."""
+def _ascii_digits(value: str) -> bool:
+    """Digits of the ASCII range only.
+
+    str.isdigit() is true for characters int() cannot parse, such as the superscript
+    digits, so it cannot guard an int() call.
+    """
+    return all(character in "0123456789" for character in value)
+
+
+def parse_output_format(output_format: str) -> tuple[str, int, Optional[int]]:
+    """Split an ElevenLabs output_format like pcm_24000 or mp3_44100_128.
+
+    The trailing number of an mp3 format is its bit rate in kbps, so a caller
+    that asks for mp3_44100_64 no longer silently gets 128 kbps.
+    """
     parts = output_format.split("_")
-    if len(parts) < 2 or parts[0] not in FORMATS or not parts[1].isdigit():
+    if len(parts) < 2 or parts[0] not in FORMATS or not _ascii_digits(parts[1]):
         raise ValueError(f"Unsupported output_format: {output_format}")
     rate = int(parts[1])
     if rate not in SAMPLE_RATES:
         raise ValueError(f"Unsupported sample rate: {rate}")
-    return parts[0], rate
+    if parts[0] != "mp3" or len(parts) < 3:
+        return parts[0], rate, None
+    if not _ascii_digits(parts[2]) or int(parts[2]) not in MP3_BIT_RATES:
+        raise ValueError(f"Unsupported bit rate: {parts[2]}")
+    return parts[0], rate, int(parts[2]) * 1000
 
 
 def char_alignment(words: Words, duration: float, offset: float) -> dict:
@@ -74,7 +93,7 @@ async def multi_stream_input(
 ):
     await websocket.accept()
     try:
-        audio_format, sample_rate = parse_output_format(output_format)
+        audio_format, sample_rate, bit_rate = parse_output_format(output_format)
         tts_service = await get_tts_service()
     except ValueError as e:
         await websocket.close(code=1008, reason=str(e)[:120])
@@ -131,6 +150,7 @@ async def multi_stream_input(
             on_audio,
             on_done,
             on_error,
+            bit_rate=bit_rate,
         )
 
     try:
