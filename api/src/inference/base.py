@@ -63,6 +63,50 @@ class ModelBackend(ABC):
         """Unload model and free resources."""
         pass
 
+    def offload_to_cpu(self) -> bool:
+        """Move model weights to CPU memory, if supported.
+
+        Returns:
+            True if the model was retained in CPU memory, False if unsupported.
+
+        Example:
+            retained = backend.offload_to_cpu()
+        """
+        return False
+
+    def restore_to_device(self) -> None:
+        """Restore a CPU-cached model to the configured inference device.
+
+        Backends without CPU offload support leave their state unchanged.
+
+        Example:
+            backend.restore_to_device()
+        """
+
+    @property
+    def is_cpu_cached(self) -> bool:
+        """Check whether model weights are retained in CPU memory.
+
+        Returns:
+            Whether weights are cached on the CPU.
+
+        Example:
+            cached = backend.is_cpu_cached
+        """
+        return False
+
+    @property
+    def supports_cpu_offload(self) -> bool:
+        """Check whether this backend can move model weights to CPU memory.
+
+        Returns:
+            Whether CPU offload is supported.
+
+        Example:
+            supported = backend.supports_cpu_offload
+        """
+        return False
+
     @property
     @abstractmethod
     def is_loaded(self) -> bool:

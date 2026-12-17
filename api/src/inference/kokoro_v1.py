@@ -2,6 +2,7 @@
 
 import gc
 import os
+from enum import Enum
 from typing import AsyncGenerator, Dict, Optional, Tuple, Union
 
 import numpy as np
@@ -18,6 +19,18 @@ from .base import AudioChunk, BaseModelBackend
 _ESPEAK_TS_SCALE = (
     2.0 / 80.0
 )  # pred_dur unit -> seconds (matches KPipeline.join_timestamps)
+
+
+class ModelResidency(str, Enum):
+    """Where the Kokoro model weights currently live.
+
+    Example:
+        residency = ModelResidency.CPU
+    """
+
+    UNLOADED = "unloaded"
+    CPU = "cpu"
+    DEVICE = "device"
 
 
 def _espeak_word_timestamps(graphemes, phonemes, pred_dur, g2p=None):
@@ -90,6 +103,7 @@ class KokoroV1(BaseModelBackend):
         # Strictly respect settings.use_gpu
         self._device = settings.get_device()
         self._model: Optional[KModel] = None
+        self._residency = ModelResidency.UNLOADED
         self._pipelines: Dict[str, KPipeline] = {}  # Store pipelines by lang_code
         self._voice_cache: Dict[str, torch.Tensor] = {}  # Cache voice tensors by path
 
@@ -145,11 +159,68 @@ class KokoroV1(BaseModelBackend):
                 self._model = self._model.cuda()
             else:
                 self._model = self._model.cpu()
+            self._residency = ModelResidency.DEVICE
 
         except FileNotFoundError:
             raise
         except Exception as e:
             raise RuntimeError(f"Failed to load Kokoro model: {e}")
+
+    def restore_to_device(self) -> None:
+        """Move a CPU-cached model back to the configured inference device.
+
+        Example:
+            backend.restore_to_device()
+        """
+        if self._model is None:
+            self._residency = ModelResidency.UNLOADED
+            return
+        if self._residency != ModelResidency.CPU:
+            return
+
+        logger.info(f"Moving CPU-cached Kokoro model back to {self._device}")
+        if self._device == "mps":
+            self._model = self._model.to(torch.device("mps"))
+        elif self._device == "cuda":
+            self._model = self._model.cuda()
+            torch.cuda.synchronize()
+        else:
+            self._model = self._model.cpu()
+        self._residency = ModelResidency.DEVICE
+        logger.info(f"CPU-cached Kokoro model restored to {self._device}")
+
+    def _clear_runtime_caches(self) -> None:
+        """Release cached objects that can hold device tensors.
+
+        Example:
+            self._clear_runtime_caches()
+        """
+        self._pipelines.clear()
+        self._voice_cache.clear()
+
+    def offload_to_cpu(self) -> bool:
+        """Move the model out of VRAM while retaining weights in system RAM.
+
+        Returns:
+            Whether accelerator weights were retained on the CPU.
+
+        Example:
+            retained = backend.offload_to_cpu()
+        """
+        if self._model is None:
+            self._residency = ModelResidency.UNLOADED
+            return False
+        if self._device not in {"cuda", "mps"}:
+            return False
+
+        logger.info("Moving Kokoro model to CPU cache")
+        self._clear_runtime_caches()
+        self._model = self._model.cpu()
+        self._residency = ModelResidency.CPU
+        gc.collect()
+        self._clear_memory()
+        logger.info("Kokoro model offloaded to CPU cache and device caches cleared")
+        return True
 
     def _get_pipeline(self, lang_code: str) -> KPipeline:
         """Get or create pipeline for language code.
@@ -450,6 +521,8 @@ class KokoroV1(BaseModelBackend):
         """Clear device memory."""
         if self._device == "cuda":
             torch.cuda.empty_cache()
+            if torch.cuda.is_available():
+                torch.cuda.ipc_collect()
             torch.cuda.synchronize()
         elif self._device == "mps":
             # Empty cache if available (future-proofing)
@@ -458,17 +531,53 @@ class KokoroV1(BaseModelBackend):
 
     def unload(self) -> None:
         """Unload model and free resources."""
+        logger.info("Destroying Kokoro model backend state")
         if self._model is not None:
             del self._model
             self._model = None
-        for pipeline in self._pipelines.values():
-            del pipeline
-        self._pipelines.clear()
-        self._voice_cache.clear()
+        self._residency = ModelResidency.UNLOADED
+        self._clear_runtime_caches()
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
             torch.cuda.synchronize()
+        logger.info("Kokoro model backend state destroyed")
+
+    @property
+    def is_cpu_cached(self) -> bool:
+        """Check if model weights are retained in CPU RAM after device unload.
+
+        Returns:
+            Whether residency is CPU cached.
+
+        Example:
+            cached = backend.is_cpu_cached
+        """
+        return self._residency == ModelResidency.CPU
+
+    @property
+    def residency(self) -> ModelResidency:
+        """Get current model residency state.
+
+        Returns:
+            Current weight residency.
+
+        Example:
+            residency = backend.residency
+        """
+        return self._residency
+
+    @property
+    def supports_cpu_offload(self) -> bool:
+        """Check whether this backend can move model weights to CPU memory.
+
+        Returns:
+            True for CUDA and MPS inference devices.
+
+        Example:
+            supported = backend.supports_cpu_offload
+        """
+        return self._device in {"cuda", "mps"}
 
     @property
     def is_loaded(self) -> bool:
