@@ -13,6 +13,12 @@ services:
       # args:
       #   GPU_EXTRA: gpu-cu128
       #   CUDA_VERSION: 12.8.1
+      # For Jetson Orin on JetPack 7.2 (CUDA 13), uncomment:
+      # args:
+      #   GPU_EXTRA: gpu-cu132
+      #   CUDA_VERSION: 13.2.1
+    # tmpfs:  # also uncomment for Jetson Orin, see nvidia-container-toolkit#2301
+    #   - /usr/local/cuda/compat_orin
     volumes:
       - ../../web:/app/web  # hot reload changes to web player code
     ports:

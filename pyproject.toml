@@ -60,6 +60,9 @@ gpu-cu128 = [
     "torch==2.8.0+cu128 ; platform_machine == 'x86_64'",
     "torch==2.8.0+cu129 ; platform_machine == 'aarch64'",
 ]
+# CUDA 13 variant for Jetson Orin on JetPack 7.2. Held at 2.15: 2.16 removes
+# torch.jit.script, which curated-transformers (via misaki) needs at import.
+gpu-cu132 = ["torch==2.15.0+cu132 ; python_full_version >= '3.11'"]
 cpu = ["torch==2.8.0"]
 rocm = [
     "torch==2.8.0+rocm6.4",
@@ -89,6 +92,7 @@ conflicts = [
         { extra = "cpu" },
         { extra = "gpu" },
         { extra = "gpu-cu128" },
+        { extra = "gpu-cu132" },
         { extra = "rocm" },
     ],
 ]
@@ -104,6 +108,7 @@ torch = [
     { index = "pytorch-cu129", extra = "gpu", marker = "platform_machine == 'aarch64'" },
     { index = "pytorch-cu128", extra = "gpu-cu128", marker = "platform_machine == 'x86_64'" },
     { index = "pytorch-cu129", extra = "gpu-cu128", marker = "platform_machine == 'aarch64'" },
+    { index = "pytorch-cu132", extra = "gpu-cu132" },
     { index = "pytorch-rocm", extra = "rocm" },
 ]
 pytorch-triton-rocm = [
@@ -128,6 +133,11 @@ explicit = true
 [[tool.uv.index]]
 name = "pytorch-cu129"
 url = "https://download.pytorch.org/whl/cu129"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
 explicit = true
 
 [[tool.uv.index]]

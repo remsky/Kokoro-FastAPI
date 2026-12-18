@@ -105,6 +105,13 @@ docker run --gpus all -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-gpu:latest-cu12
 docker run --gpus all -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-gpu:latest
 ```
 
+<sub><ins>**Jetson Orin on JetPack 7.2**</ins> (CUDA 13, experimental, build from source; cu132)</sub>
+```bash
+docker buildx bake --load gpu-cu132-arm64
+docker run --gpus all --tmpfs /usr/local/cuda/compat_orin -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-gpu:latest-cu132-arm64
+```
+<sub>`--tmpfs` works around a container toolkit crash on startup ([nvidia-container-toolkit#2301](https://github.com/NVIDIA/nvidia-container-toolkit/issues/2301))</sub>
+
 <sub><ins>**AMD GPU**</ins> (ROCm, experimental, x86_64 only)</sub>
 ```bash
 docker run --device=/dev/kfd --device=/dev/dri -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-rocm:latest
