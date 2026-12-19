@@ -154,7 +154,7 @@ def write_benchmark_stats(stats: List[Dict[str, Any]], output_file: str) -> None
         stats: List of dictionaries containing stat name/value pairs
         output_file: Path to output file
     """
-    os.makedirs(os.path.dirname(output_file), exist_ok=True)
+    os.makedirs(os.path.dirname(output_file) or ".", exist_ok=True)
 
     with open(output_file, "w") as f:
         for section in stats:
@@ -177,7 +177,7 @@ def save_json_results(results: Dict[str, Any], output_file: str) -> None:
         results: Dictionary of results to save
         output_file: Path to output file
     """
-    os.makedirs(os.path.dirname(output_file), exist_ok=True)
+    os.makedirs(os.path.dirname(output_file) or ".", exist_ok=True)
     with open(output_file, "w") as f:
         json.dump(results, f, indent=2)
 
