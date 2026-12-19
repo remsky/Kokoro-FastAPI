@@ -6,6 +6,7 @@ pipeline's native tokens: <break> to [pause:Ns], <voice> to [voice:name],
 stripped to its text content so valid SSML is never read aloud as markup.
 """
 
+import math
 import re
 import xml.etree.ElementTree as ET
 from typing import Dict, List, Optional
@@ -78,11 +79,14 @@ def _prosody_rate(value: str) -> float:
     if value in PROSODY_RATE:
         return PROSODY_RATE[value]
     try:
-        return clamp_rate(
-            float(value[:-1]) / 100 if value.endswith("%") else float(value)
-        )
+        parsed = float(value[:-1]) / 100 if value.endswith("%") else float(value)
     except ValueError:
         return 1.0
+    # float() accepts nan, and clamp_rate cannot bound it, so it would emit
+    # a [rate:nan] tag the downstream rate pattern does not match
+    if math.isnan(parsed):
+        return 1.0
+    return clamp_rate(parsed)
 
 
 def _render(
