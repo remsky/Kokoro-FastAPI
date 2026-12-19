@@ -114,6 +114,15 @@ def test_prosody_rate_clamps_to_the_request_bounds():
     assert out == "[rate:4.0] a [rate:1.0] [rate:0.25] b [rate:1.0]"
 
 
+def test_prosody_rate_nan_is_ignored():
+    out = translate_ssml(
+        '<speak><prosody rate="nan">a</prosody> <prosody rate="nan%">b</prosody></speak>',
+        default_voice="af_bella",
+        allow_voice_tags=True,
+    )
+    assert out == "a b"
+
+
 def test_prosody_pitch_only_stays_noop():
     out = translate_ssml(
         '<speak><prosody pitch="high">hi</prosody></speak>',
