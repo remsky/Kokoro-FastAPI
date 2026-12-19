@@ -214,6 +214,11 @@ class EnglishNormalizer(Normalizer):
 
         return self.PHONE_PATTERN.sub(handle, text)
 
+    def cjk_punctuation(self, text: str) -> str:
+        # the base pass maps an en dash to "- ", hiding ranges like 10–20 from numbers()
+        text = re.sub(r"(?<=\d)–(?=\d)", " to ", text)
+        return super().cjk_punctuation(text)
+
     TIME_PATTERN = re.compile(
         r"([0-9]{1,2} ?: ?[0-9]{2}( ?: ?[0-9]{2})?)( ?(pm|am)\b)?", re.IGNORECASE
     )
