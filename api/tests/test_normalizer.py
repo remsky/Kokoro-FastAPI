@@ -113,6 +113,13 @@ CASES = [
     ("Lap time 1:02:03", "Lap time one oh two and three seconds"),
     ("Finished in 0:05:01", "Finished in zero oh five and one second"),
     ("Logged at 12:30:15 pm", "Logged at twelve thirty and fifteen seconds pm"),
+    # part of a longer number, not a time
+    (
+        "Certified to ISO 27001:2022",
+        "Certified to ISO twenty-seven thousand and one:twenty twenty-two",
+    ),
+    ("Map port 8080:80", "Map port eighty eighty:eighty"),
+    ("Ratio 16:105", "Ratio sixteen:one hundred and five"),
     # numbers (pr #303)
     (
         "I bought 1035 cans of soda",
