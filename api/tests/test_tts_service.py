@@ -711,8 +711,10 @@ async def test_unspoken_input_streams_silence_and_finalizes():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("speed_mode", ["model", "stretch"])
 @pytest.mark.parametrize("output_format", ["mp3", "wav"])
-async def test_unspoken_input_encodes_silence(output_format):
+async def test_unspoken_input_encodes_silence(monkeypatch, output_format, speed_mode):
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", speed_mode)
     service = await _stubbed_service()
     del service._process_chunk
     writer = StreamingAudioWriter(output_format, 24000)
@@ -737,7 +739,9 @@ async def test_unspoken_input_encodes_silence(output_format):
 
 
 @pytest.mark.asyncio
-async def test_text_that_yields_no_audio_gets_silence():
+@pytest.mark.parametrize("speed_mode", ["model", "stretch"])
+async def test_text_that_yields_no_audio_gets_silence(monkeypatch, speed_mode):
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", speed_mode)
     service = await _stubbed_service()
 
     async def no_audio(*args, **kwargs):

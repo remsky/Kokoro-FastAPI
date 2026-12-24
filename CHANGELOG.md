@@ -10,9 +10,6 @@ Per-PR attribution and contributor credits are published automatically on the co
 - `SPEED_MODE=stretch` (default `model`): speech is generated at normal pace then sped up or slowed down without changing pitch. Pauses scale with the speed in this mode (#551)
 - `NORMALIZE_AUDIO=true` optionally brings quiet voices closer to louder ones while limiting peaks; it is off by default (#551)
 
-### Changed
-- Stretch mode now processes successive speech chunks through one filter per stream, avoiding filter resets at chunk boundaries
-
 ### Fixed
 - A URL that starts with `HTTPS://` or `Https://` is read as "https", not "http"
 - SSML `<voice>` names with characters outside valid voice names are ignored instead of emitting extra control tags

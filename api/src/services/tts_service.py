@@ -351,6 +351,7 @@ class TTSService:
                     return_timestamps,
                     allow_voice_tags,
                     timings,
+                    silence_unspoken,
                 )
             ) as stream:
                 async for chunk in stream:
@@ -532,6 +533,7 @@ class TTSService:
             logger.error(f"Error in phoneme audio generation: {str(e)}")
             raise e
 
+    # TODO: fold into generate_audio_stream, so there's one streaming path to maintain
     async def _generate_filtered_stream(
         self,
         text,
@@ -545,6 +547,7 @@ class TTSService:
         return_timestamps,
         allow_voice_tags,
         timings,
+        silence_unspoken,
     ):
         """Keep filter delay independent of the source chunks' caption timeline."""
         check_pause_budget(text)
@@ -668,7 +671,14 @@ class TTSService:
                     if allow_voice_tags and not pause_s:
                         entry["voice"] = voice_name
                     timings.append(entry)
-            if processor is not None:
+            if (
+                silence_unspoken
+                and timeline == 0
+                and settings.unspoken_input_pause_s > 0
+            ):
+                samples = int(settings.unspoken_input_pause_s * 24000)
+                yield await output(np.zeros(samples, np.float32), final=True)
+            elif processor is not None:
                 tail = await run_filter(processor.flush)
                 yield await output(tail, final=True)
         finally:
