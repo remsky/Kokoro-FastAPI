@@ -368,7 +368,10 @@ class EnglishNormalizer(Normalizer):
             ):
                 return split_four_digit(number)
 
-            return f"{INFLECT_ENGINE.number_to_words(number)}{multiplier}"
+            words = INFLECT_ENGINE.number_to_words(number)
+            if raw.startswith("."):
+                words = words.replace("zero point", "point", 1)
+            return f"{words}{multiplier}"
 
         return self.NUMBER_PATTERN.sub(handle, text)
 

@@ -169,7 +169,10 @@ CASES = [
     ("Version 2.0.1 released", "Version two point zero point one released"),
     ("Python 3.10.12", "Python three point ten point twelve"),
     ("100% sure", "one hundred percent sure"),
-    ("Only .5 left", "Only zero point five left"),
+    ("Only .5 left", "Only point five left"),
+    # no zero is read when the text has none (issue #601)
+    ("A Colt .45 revolver", "A Colt point four five revolver"),
+    ("Down to -.5 now", "Down to minus point five now"),
     ("Saved as file_1", "Saved as file one"),
     # digits glued to letters are left for the phonemizer
     ("MP3 player", "MP3 player"),
