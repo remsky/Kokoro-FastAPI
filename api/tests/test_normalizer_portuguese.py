@@ -12,6 +12,24 @@ UNIT_OPTIONS = NormalizationOptions(unit_normalization=True)
 CASES = [
     ("Tenho 2 livros", "Tenho dois livros", OPTIONS),
     (
+        "Hoje é 01/12/2026.",
+        "Hoje é primeiro de dezembro de dois mil e vinte e seis.",
+        OPTIONS,
+    ),
+    (
+        "Nasceu em 25/12/1990",
+        "Nasceu em vinte e cinco de dezembro de mil novecentos e noventa",
+        OPTIONS,
+    ),
+    (
+        "Vence em 5/3/2027",
+        "Vence em cinco de março de dois mil e vinte e sete",
+        OPTIONS,
+    ),
+    ("Vence em 15/03", "Vence em quinze/três", OPTIONS),
+    ("Metade é 1/2", "Metade é um/dois", OPTIONS),
+    ("Data 32/13/2026", "Data trinta e dois/treze/dois mil e vinte e seis", OPTIONS),
+    (
         "A viagem custa R$ 12,50",
         "A viagem custa doze reais e cinquenta centavos",
         OPTIONS,
@@ -75,6 +93,11 @@ CASES = [
         "O código 1234567890123456789012345678901234567890",
         OPTIONS,
     ),
+    ("É o 1º lugar e a 2ª vez", "É o primeiro lugar e a segunda vez", OPTIONS),
+    ("A 21ª edição", "A vigésima primeira edição", OPTIONS),
+    ("No 3.º andar", "No terceiro andar", OPTIONS),
+    ("O 100º cliente", "O centésimo cliente", OPTIONS),
+    ("Faz 1ºC", "Faz 1ºC", OPTIONS),
 ]
 
 
