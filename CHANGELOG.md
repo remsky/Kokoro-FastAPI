@@ -11,6 +11,7 @@ Per-PR attribution and contributor credits are published automatically on the co
 - `NORMALIZE_AUDIO=true` optionally brings quiet voices closer to louder ones while limiting peaks; it is off by default (#551)
 
 ### Fixed
+- SSML `<prosody rate="+20%">` speaks 20% faster and `rate="-20%"` 20% slower. Both used to slow speech to the 0.25 minimum
 - A URL that starts with `HTTPS://` or `Https://` is read as "https", not "http"
 - SSML `<voice>` names with characters outside valid voice names are ignored instead of emitting extra control tags
 - `GAP_TRIM_MS=0` turns the base chunk trim off. It used to slice every chunk to nothing, so all audio came back silent

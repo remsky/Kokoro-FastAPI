@@ -73,14 +73,18 @@ def _break_seconds(el: ET.Element) -> float:
 
 
 def _prosody_rate(value: str) -> float:
-    """Parse a prosody rate attribute: keyword, percentage, or bare multiplier."""
+    """Parse a prosody rate attribute: keyword, percentage, or bare multiplier.
+
+    A signed percentage is a relative change, so +20% is 1.2 and -20% is 0.8.
+    """
     value = value.strip().lower()
     if value in PROSODY_RATE:
         return PROSODY_RATE[value]
     try:
-        return clamp_rate(
-            float(value[:-1]) / 100 if value.endswith("%") else float(value)
-        )
+        if value.endswith("%"):
+            percent = float(value[:-1]) / 100
+            return clamp_rate(1 + percent if value[0] in "+-" else percent)
+        return clamp_rate(float(value))
     except ValueError:
         return 1.0
 

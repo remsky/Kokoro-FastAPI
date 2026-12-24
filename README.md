@@ -653,7 +653,7 @@ Send `ssml: true` with `allow_voice_tags: true` on `/v1/audio/speech` or `/dev/c
 
 - `<break time="750ms"/>` becomes `[pause:0.75s]`. `strength=` instead of `time=` gives none/x-weak 0s, weak 0.25s, medium 0.5s, strong 1s, x-strong 1.5s
 - `<voice name="am_michael">` becomes `[voice:am_michael]`, reverts at the closing tag
-- `<prosody rate="slow">` becomes `[rate:0.75]`, and takes `80%` or `1.2` too. Scales the speaking voice's pace on top of the request `speed`, clamped 0.25-4.0, reverts. `pitch`/`volume` ignored
+- `<prosody rate="slow">` becomes `[rate:0.75]`, and takes `80%`, `1.2` or a relative `+20%`/`-20%` too. Scales the speaking voice's pace on top of the request `speed`, clamped 0.25-4.0, reverts. `pitch`/`volume` ignored
 - `<phoneme alphabet="ipa" ph="wˈʊstər">Worcester</phoneme>` becomes `[Worcester](/wˈʊstər/)`, IPA and English only
 - `<sub alias="World Wide Web">WWW</sub>` speaks the alias
 - `<desc>` is dropped with its text, an audio description is not speech
