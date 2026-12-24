@@ -71,12 +71,13 @@ class SpeechContext:
         emit_audio: EmitAudio,
         emit_done: Callable[[], Awaitable[None]],
         emit_error: Callable[[str], Awaitable[None]],
+        bit_rate: Optional[int] = None,
     ):
         self.tts_service = tts_service
         self.voice = voice
         self.speed = speed
         self.options = options
-        self.writer = StreamingAudioWriter(audio_format, sample_rate)
+        self.writer = StreamingAudioWriter(audio_format, sample_rate, bit_rate=bit_rate)
         self.sample_rate = sample_rate
         self.immediate = immediate
         self.emit_audio = emit_audio
