@@ -10,6 +10,9 @@ Per-PR attribution and contributor credits are published automatically on the co
 - `SPEED_MODE=stretch` (default `model`): speech is generated at normal pace then sped up or slowed down without changing pitch. Pauses scale with the speed in this mode (#551)
 - `NORMALIZE_AUDIO=true` optionally brings quiet voices closer to louder ones while limiting peaks; it is off by default (#551)
 
+### Security
+- PyTorch is 2.10.0 on CPU and NVIDIA builds (was 2.8.0). Before 2.10.0, a crafted `.pt` file could corrupt memory and possibly run code even when loaded with `weights_only=True`, which is how voice packs load (CVE-2026-24747, #622). ROCm stays on 2.8.0 until its image moves to ROCm 7.1
+
 ### Fixed
 - A URL that starts with `HTTPS://` or `Https://` is read as "https", not "http"
 - SSML `<voice>` names with characters outside valid voice names are ignored instead of emitting extra control tags
