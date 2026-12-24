@@ -4,6 +4,10 @@ Notable changes to this project will be documented in this file.
 
 Per-PR attribution and contributor credits are published automatically on the corresponding GitHub release page; this file is the curated, human-readable summary.
 
+## [Unreleased]
+### Fixed
+- Four-digit numbers with a zero in the tens place are read like years: `1900` is "nineteen hundred" (was "nineteen zero") and `1903` is "nineteen oh three" (was "nineteen three")
+
 ## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese
 ### Added
 - Brazilian Portuguese text normalization for numbers, ordinals, common currencies, dates, times, and units (#392, #598)

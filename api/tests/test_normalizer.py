@@ -148,6 +148,11 @@ CASES = [
     ),
     ("Year 1999 and 2024", "Year nineteen ninety-nine and twenty twenty-four"),
     ("in 3497", "in thirty-four ninety-seven"),
+    # a zero in the tens place is read as "hundred" or "oh", not "zero" or dropped
+    ("Built in 1900", "Built in nineteen hundred"),
+    ("Flew in 1903", "Flew in nineteen oh three"),
+    ("Back in 1601", "Back in sixteen oh one"),
+    ("Set in 2100", "Set in twenty-one hundred"),
     ("Room 1005", "Room one thousand and five"),
     # thousands separators rule out the year reading (#259)
     (
