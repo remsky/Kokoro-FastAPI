@@ -7,15 +7,20 @@ Per-PR attribution and contributor credits are published automatically on the co
 ## [Unreleased]
 ### Added
 - Brazilian Portuguese text normalization for numbers, common currencies, times, and units (#392, #598)
+- `SPEED_MODE=stretch` (default `model`): speech is generated at normal pace then sped up or slowed down without changing pitch. Pauses scale with the speed in this mode (#551)
+- `NORMALIZE_AUDIO=true` optionally brings quiet voices closer to louder ones while limiting peaks; it is off by default (#551)
 
 ### Fixed
 - Brazilian Portuguese dates are read as dates: `01/12/2026` is "primeiro de dezembro de dois mil e vinte e seis" (was "um/doze/dois mil e vinte e seis")
+- SSML `<prosody rate="+20%">` speaks 20% faster and `rate="-20%"` 20% slower. Both used to slow speech to the 0.25 minimum
 - A URL that starts with `HTTPS://` or `Https://` is read as "https", not "http"
 - SSML `<voice>` names with characters outside valid voice names are ignored instead of emitting extra control tags
 - `GAP_TRIM_MS=0` turns the base chunk trim off. It used to slice every chunk to nothing, so all audio came back silent
 - Money with cents reads the whole part right: `-$1.50` is "minus one dollar and fifty cents" (was "minus two dollars"), and `$1.05` says "one dollar", not "one dollars"
+- A minus sign after the currency symbol is read as negative money: `$-5` is "minus five dollars" (was "dollar minus five")
 - Money with more than two decimals is read as a decimal number: `$3.499` is "three point four nine nine dollars" (was "three dollars and four hundred and ninety-nine cents"), and `$0.0012` no longer becomes "twelve cents"
 - Non-streamed WAV (`"stream": false`) has its real length in the header. It said 4 GB, so readers that trust the header, like Python's `wave`, reported a one-sentence file as about 25 hours long (#586)
+- Brazilian Portuguese ordinals are read as words: `1º` is "primeiro" and `2ª` is "segunda" (they were left untouched for the phonemizer)
 
 ## [v0.10.0] - 2026-11-08: Websockets/Realtime API, CPU Memory & API Keys
 ### Added

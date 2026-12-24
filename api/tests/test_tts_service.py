@@ -711,8 +711,10 @@ async def test_unspoken_input_streams_silence_and_finalizes():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("speed_mode", ["model", "stretch"])
 @pytest.mark.parametrize("output_format", ["mp3", "wav"])
-async def test_unspoken_input_encodes_silence(output_format):
+async def test_unspoken_input_encodes_silence(monkeypatch, output_format, speed_mode):
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", speed_mode)
     service = await _stubbed_service()
     del service._process_chunk
     writer = StreamingAudioWriter(output_format, 24000)
@@ -737,7 +739,9 @@ async def test_unspoken_input_encodes_silence(output_format):
 
 
 @pytest.mark.asyncio
-async def test_text_that_yields_no_audio_gets_silence():
+@pytest.mark.parametrize("speed_mode", ["model", "stretch"])
+async def test_text_that_yields_no_audio_gets_silence(monkeypatch, speed_mode):
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", speed_mode)
     service = await _stubbed_service()
 
     async def no_audio(*args, **kwargs):
@@ -826,3 +830,316 @@ async def test_failed_chunk_raises_instead_of_dropping_speech():
             "Hello there.", "af_heart", MagicMock(), output_format=None
         ):
             pass
+
+
+async def _tone_service():
+    """A service on a KokoroV1 backend whose model yields 1s of 220Hz tone and records the speed it was asked for."""
+    model_manager = AsyncMock()
+    model_manager.get_backend = MagicMock(return_value=MagicMock(spec=KokoroV1))
+    model_speeds = []
+
+    async def generate(text, voice, speed, **kwargs):
+        model_speeds.append(speed)
+        t = np.arange(24000) / 24000
+        yield AudioChunk(
+            (0.5 * np.sin(2 * np.pi * 220 * t)).astype(np.float32),
+            word_timestamps=[WordTimestamp(word="tone", start_time=0.2, end_time=0.8)],
+        )
+
+    model_manager.generate = generate
+    with (
+        patch("api.src.services.tts_service.get_model_manager") as mock_get_model,
+        patch("api.src.services.tts_service.get_voice_manager") as mock_get_voice,
+    ):
+        mock_get_model.return_value = model_manager
+        mock_get_voice.return_value = AsyncMock()
+        service = await TTSService.create()
+    service.get_voices_path = AsyncMock(return_value=("af_heart", "/p/af_heart.pt"))
+    return service, model_speeds
+
+
+async def _tone_chunks(service, speed):
+    return [
+        chunk
+        async for chunk in service.generate_audio_stream(
+            "Tone.",
+            "af_heart",
+            MagicMock(),
+            speed=speed,
+            output_format=None,
+            return_timestamps=True,
+        )
+        if len(chunk.audio)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_stretch_mode_generates_at_1x_then_stretches(monkeypatch):
+    """The model paces at 1.0x and atempo applies the request speed, timestamps included (issue #551)"""
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "stretch")
+    service, model_speeds = await _tone_service()
+
+    chunks = await _tone_chunks(service, 2.0)
+    chunk = AudioChunk(
+        np.concatenate([c.audio for c in chunks]),
+        [w for c in chunks for w in c.word_timestamps or []],
+    )
+
+    assert model_speeds == [1.0]
+    assert len(chunk.audio) == pytest.approx(12000, abs=100)
+    (stamp,) = chunk.word_timestamps
+    assert (stamp.start_time, stamp.end_time) == pytest.approx((0.1, 0.4), abs=0.01)
+
+
+@pytest.mark.asyncio
+async def test_model_mode_passes_speed_to_the_model(monkeypatch):
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "model")
+    service, model_speeds = await _tone_service()
+
+    chunks = await _tone_chunks(service, 2.0)
+    chunk = AudioChunk(
+        np.concatenate([c.audio for c in chunks]),
+        [w for c in chunks for w in c.word_timestamps or []],
+    )
+
+    assert model_speeds == [2.0]
+    assert len(chunk.audio) == pytest.approx(24000, abs=100)
+
+
+@pytest.mark.parametrize(
+    ("speed_mode", "pause_end"), [("model", 1.1), ("stretch", 0.55)]
+)
+@pytest.mark.asyncio
+async def test_pauses_follow_speed_only_in_stretch_mode(
+    monkeypatch, speed_mode, pause_end
+):
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", speed_mode)
+    service = await _stubbed_service()
+
+    timings = []
+    async for _ in service.generate_audio_stream(
+        "One. [pause:1s] Two.",
+        "af_heart",
+        MagicMock(),
+        speed=2.0,
+        output_format=None,
+        timings=timings,
+    ):
+        pass
+
+    assert [(t["text"].strip(), t["start"], t["end"]) for t in timings][1] == (
+        "",
+        0.05 if speed_mode == "stretch" else 0.1,
+        pause_end,
+    )
+
+
+@pytest.mark.asyncio
+async def test_stretched_mp3_stream_finalizes_at_the_new_length(monkeypatch):
+    """Stretching per chunk must survive encode and finalize, not just raw output"""
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "stretch")
+
+    async def decoded_samples(speed):
+        service, _ = await _tone_service()
+        writer = StreamingAudioWriter("mp3", sample_rate=24000)
+        blob = b"".join(
+            [
+                chunk.output
+                async for chunk in service.generate_audio_stream(
+                    "Tone.", "af_heart", writer, speed=speed, output_format="mp3"
+                )
+            ]
+        )
+        with av.open(io.BytesIO(blob)) as container:
+            return sum(f.samples for f in container.decode(audio=0))
+
+    assert await decoded_samples(1.0) - await decoded_samples(2.0) == pytest.approx(
+        12000, abs=600
+    )
+
+
+async def test_stretch_stream_reuses_graph_and_keeps_delayed_words(monkeypatch):
+    from api.src.services.audio import AudioFilterStream
+
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "stretch")
+    service, _ = await _tone_service()
+    graphs = []
+    original = AudioFilterStream.push
+
+    def observe(self, audio):
+        result = original(self, audio)
+        graphs.append(self.graph)
+        return result
+
+    monkeypatch.setattr(AudioFilterStream, "push", observe)
+    chunks = [
+        chunk
+        async for chunk in service.generate_audio_stream(
+            "One. [pause:0.2s] Two.",
+            "af_heart",
+            MagicMock(),
+            speed=1.5,
+            output_format=None,
+            return_timestamps=True,
+        )
+    ]
+    assert len(graphs) >= 3
+    assert graphs[0] is not None
+    assert all(graph is graphs[0] for graph in graphs)
+    words = [word for chunk in chunks for word in chunk.word_timestamps or []]
+    assert len(words) == 2
+    assert words[1].start_time > words[0].end_time
+    assert sum(len(c.audio) for c in chunks) == pytest.approx(35200, abs=100)
+
+
+async def test_filtered_stream_closes_graph_on_generator_close(monkeypatch):
+    from api.src.services.audio import AudioFilterStream
+
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "stretch")
+    service, _ = await _tone_service()
+    processors = []
+    original = AudioFilterStream.push
+
+    def observe(self, audio):
+        processors.append(self)
+        return original(self, audio)
+
+    monkeypatch.setattr(AudioFilterStream, "push", observe)
+    stream = service.generate_audio_stream(
+        "Hello.",
+        "af_heart",
+        MagicMock(),
+        speed=1.5,
+        output_format=None,
+    )
+    assert len((await anext(stream)).audio) > 0
+    await stream.aclose()
+    assert processors and all(p.graph is None for p in processors)
+
+
+async def test_stretch_rate_changes_preserve_words_and_timing(monkeypatch):
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "stretch")
+    service, model_speeds = await _tone_service()
+    timings = []
+    chunks = [
+        chunk
+        async for chunk in service.generate_audio_stream(
+            "One. [rate:2] Two. [pause:0.4s] [rate:0.5] Three.",
+            "af_heart",
+            MagicMock(),
+            speed=1.0,
+            output_format=None,
+            allow_voice_tags=True,
+            return_timestamps=True,
+            timings=timings,
+        )
+    ]
+    assert model_speeds == [1.0, 1.0, 1.0]
+    words = [w for c in chunks for w in c.word_timestamps or []]
+    assert len(words) == 3
+    assert [w.start_time for w in words] == pytest.approx(
+        [0.199, 1.0975, 2.096], abs=0.01
+    )
+    assert sum(len(c.audio) for c in chunks) / 24000 == pytest.approx(3.693, abs=0.01)
+    assert timings[-1]["end"] == pytest.approx(3.693, abs=0.01)
+
+
+@pytest.mark.parametrize("mode", ["model", "stretch"])
+@pytest.mark.parametrize("normalize", [False, True])
+@pytest.mark.parametrize("format", ["pcm", "wav", "mp3", "flac", "aac", "opus"])
+async def test_speed_and_normalization_encode_complete_stream(
+    monkeypatch, mode, normalize, format
+):
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", mode)
+    monkeypatch.setattr(
+        "api.src.services.tts_service.settings.normalize_audio", normalize
+    )
+    service, _ = await _tone_service()
+    writer = StreamingAudioWriter(format, 24000)
+    chunks = [
+        chunk
+        async for chunk in service.generate_audio_stream(
+            "Tone.",
+            "af_heart",
+            writer,
+            speed=1.5,
+            output_format=format,
+            return_timestamps=True,
+        )
+    ]
+    blob = b"".join(chunk.output for chunk in chunks)
+    if format == "pcm":
+        audio = np.frombuffer(blob, dtype=np.int16).astype(np.float32) / 32768
+        seconds = len(audio) / 24000
+    else:
+        with av.open(io.BytesIO(blob)) as container:
+            frames = list(container.decode(audio=0))
+        seconds = sum(f.samples / f.sample_rate for f in frames)
+        audio = np.concatenate([f.to_ndarray().reshape(-1) for f in frames])
+    expected = 2 / 3 if mode == "stretch" else 1.0
+    assert seconds == pytest.approx(expected, abs=0.15)
+    assert np.all(np.isfinite(audio))
+    words = [w for c in chunks for w in c.word_timestamps or []]
+    assert len(words) == 1
+    assert words[0].end_time <= seconds + 0.02
+    if format == "pcm" and normalize:
+        assert abs(audio).max() < 0.96
+
+
+async def test_default_mode_does_not_create_filter(monkeypatch):
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "model")
+    monkeypatch.setattr("api.src.services.tts_service.settings.normalize_audio", False)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("default mode must not allocate a filter graph")
+
+    monkeypatch.setattr("api.src.services.tts_service.AudioFilterStream", forbidden)
+    service, _ = await _tone_service()
+    chunks = [
+        c
+        async for c in service.generate_audio_stream(
+            "Hello.",
+            "af_heart",
+            MagicMock(),
+            output_format=None,
+        )
+    ]
+    assert sum(len(c.audio) for c in chunks) > 0
+
+
+async def test_cancel_waits_for_filter_worker_before_cleanup(monkeypatch):
+    import asyncio
+    import threading
+
+    from api.src.services.audio import AudioFilterStream
+
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "stretch")
+    entered, release = threading.Event(), threading.Event()
+    processors = []
+    original = AudioFilterStream.push
+
+    def slow_push(self, audio):
+        processors.append(self)
+        entered.set()
+        assert release.wait(5)
+        assert self.graph is not None
+        return original(self, audio)
+
+    monkeypatch.setattr(AudioFilterStream, "push", slow_push)
+    service, _ = await _tone_service()
+    stream = service.generate_audio_stream(
+        "Hello.",
+        "af_heart",
+        MagicMock(),
+        speed=1.5,
+        output_format=None,
+    )
+    task = asyncio.create_task(anext(stream))
+    assert await asyncio.to_thread(entered.wait, 5)
+    task.cancel()
+    await asyncio.sleep(0)
+    assert not task.done()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert processors[0].graph is None
