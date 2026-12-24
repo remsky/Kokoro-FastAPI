@@ -10,6 +10,8 @@ CASES = [
     ("Check out https://example.com", "Check out https example dot com"),
     ("Visit http://site.com", "Visit http site dot com"),
     ("Go to https://test.org/path", "Go to https test dot org slash path"),
+    ("Visit HTTPS://example.com", "Visit https example dot com"),
+    ("Go to Https://test.org/path", "Go to https test dot org slash path"),
     # url www (pr #10, #12)
     ("Go to www.example.com", "Go to www example dot com"),
     ("Visit www.test.org/docs", "Visit www test dot org slash docs"),
@@ -73,6 +75,17 @@ CASES = [
     ("$1 trillion", "one trillion dollars"),
     ("Costs $1,000,000", "Costs one million dollars"),
     ("-$5", "minus five dollars"),
+    # cents with a negative or one-unit whole part
+    ("-$1.50", "minus one dollar and fifty cents"),
+    ("-£3.75 owed", "minus three pounds and seventy-five pence owed"),
+    ("-$0.25", "minus zero dollars and twenty-five cents"),
+    ("$1.05 each", "one dollar and five cents each"),
+    ("€1.20", "one euro and twenty cents"),
+    # more than two decimals is a rate, not cents
+    ("Gas is $3.499 a gallon", "Gas is three point four nine nine dollars a gallon"),
+    ("$0.0012 per token", "zero point zero zero one two dollars per token"),
+    ("-$1.005", "minus one point zero zero five dollars"),
+    ("£2.000", "two pounds"),
     # issue #224
     (
         "still slated to lose $400 million.",

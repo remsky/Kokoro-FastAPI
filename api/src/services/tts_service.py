@@ -24,7 +24,7 @@ from ..inference.model_manager import (
 from ..inference.voice_manager import get_manager as get_voice_manager
 from ..structures.schemas import NormalizationOptions, clamp_rate
 from .audio import AudioFilterStream, AudioNormalizer, AudioService
-from .streaming_audio_writer import StreamingAudioWriter
+from .streaming_audio_writer import StreamingAudioWriter, set_wav_sizes
 from .text_processing.text_processor import (
     check_pause_budget,
     smart_split,
@@ -334,6 +334,7 @@ class TTSService:
         return_timestamps: Optional[bool] = False,
         allow_voice_tags: bool = False,
         timings: Optional[List[dict]] = None,
+        silence_unspoken: bool = True,
     ) -> AsyncGenerator[AudioChunk, None]:
         """Generate and stream audio chunks."""
         if settings.speed_mode == "stretch" or settings.normalize_audio:
@@ -362,6 +363,7 @@ class TTSService:
             # backstop for direct callers; routers check pre-stream for a clean 400
             check_pause_budget(text)
             await self.model_manager.ensure_backend()
+            voice_name, voice_path, pipeline_lang_code = voice, None, lang_code
 
             # Process text in chunks with smart splitting, handling voice and pause tags
             async for (
@@ -480,6 +482,31 @@ class TTSService:
                         if allow_voice_tags:
                             entry["voice"] = voice_name
                         timings.append(entry)
+
+            if (
+                silence_unspoken
+                and current_offset == 0
+                and settings.unspoken_input_pause_s > 0
+            ):
+                silence_chunk = AudioChunk(
+                    audio=np.zeros(
+                        int(settings.unspoken_input_pause_s * 24000), dtype=np.int16
+                    ),
+                    word_timestamps=[],
+                )
+                if output_format:
+                    silence_chunk = await AudioService.convert_audio(
+                        silence_chunk,
+                        output_format,
+                        writer,
+                        speed=speed,
+                        chunk_text="",
+                        is_last_chunk=False,
+                        trim_audio=False,
+                        normalizer=stream_normalizer,
+                    )
+                yield silence_chunk
+                chunk_index += 1
 
             # Only finalize if we successfully processed at least one chunk
             if chunk_index > 0:
@@ -688,9 +715,10 @@ class TTSService:
             if not output_parts:
                 raise ValueError("Input contains no speakable text")
 
-            return AudioChunk(
-                np.array([], dtype=np.int16), word_timestamps, b"".join(output_parts)
-            )
+            output = b"".join(output_parts)
+            if output_format == "wav":
+                output = set_wav_sizes(output)
+            return AudioChunk(np.array([], dtype=np.int16), word_timestamps, output)
         except Exception as e:
             logger.error(f"Error in audio generation: {str(e)}")
             raise

@@ -1,7 +1,6 @@
 """English text normalization: URLs, emails, numbers, money, time, units."""
 
 import functools
-import math
 import re
 
 import inflect
@@ -131,7 +130,7 @@ class EnglishNormalizer(Normalizer):
             # Handle protocol first
             url = re.sub(
                 r"^https?://",
-                lambda a: "https " if "https" in a.group() else "http ",
+                lambda a: "https " if a.group().lower() == "https://" else "http ",
                 url,
                 flags=re.IGNORECASE,
             )
@@ -321,10 +320,23 @@ class EnglishNormalizer(Normalizer):
                 whole = INFLECT_ENGINE.number_to_words(conditional_int(number))
                 return f"{whole}{multiplier} {bills}"
 
-            whole = INFLECT_ENGINE.number_to_words(int(math.floor(number)))
-            fraction = int(str(number).split(".")[-1].ljust(2, "0"))
+            digits = m.group(3).replace(",", "")
+            if len(digits.partition(".")[2]) > 2:
+                # More than two decimals is not a cents amount ($3.499 a gallon,
+                # $0.0012 per token): read the decimal number, not 499 or 12 cents.
+                if digits.startswith("."):
+                    digits = "0" + digits
+                whole = INFLECT_ENGINE.number_to_words(m.group(1) + digits)
+                return f"{whole} {bills}"
+
+            # Read the sign on its own: floor(-1.5) is -2, and int(-0.25) drops the minus.
+            sign = "minus " if number < 0 else ""
+            dollars = int(abs(number))
+            whole = INFLECT_ENGINE.number_to_words(dollars)
+            bills = INFLECT_ENGINE.plural(bill, count=dollars)
+            fraction = int(str(abs(number)).split(".")[-1].ljust(2, "0"))
             coins = INFLECT_ENGINE.plural(coin, count=fraction)
-            return f"{whole} {bills} and {INFLECT_ENGINE.number_to_words(fraction)} {coins}"
+            return f"{sign}{whole} {bills} and {INFLECT_ENGINE.number_to_words(fraction)} {coins}"
 
         return self.MONEY_PATTERN.sub(handle, text)
 
