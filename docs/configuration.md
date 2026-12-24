@@ -126,7 +126,7 @@ Names are the field names from `api/src/core/config.py`, uppercased. Unrecognize
 | `UNSPOKEN_INPUT_PAUSE_S` | `0.3` | Seconds of silence returned for input with nothing to speak (`...`, `*`, whitespace, emoji with `remove_emoji`, bare voice tags), like OpenAI. `0` returns an empty stream / 400 instead. Empty input is always a 400. Websockets send it once, only when a whole context has nothing to speak (whitespace-only contexts stay empty) |
 | `MAX_INPUT_LENGTH` | `1000000` | Ceiling for characters of text per request, over it is a 400 |
 | `MAX_REQUEST_BODY_MB` | `32` | Ceiling for a request body in MB, checked while it arrives so an oversized upload is refused with a 413 before it is parsed or spooled. Room for `MAX_INPUT_LENGTH` text in escaped JSON and a `/dev/tune` reference clip |
-| `ADVANCED_TEXT_NORMALIZATION` | `true` | Master switch for number/URL/email expansion before phonemizing; English only, per-request fields in [Text normalization](#text-normalization) |
+| `ADVANCED_TEXT_NORMALIZATION` | `true` | Master switch for number/URL/email expansion before phonemizing; English and Brazilian Portuguese, per-request fields in [Text normalization](#text-normalization) |
 
 **Audio**
 
@@ -180,7 +180,7 @@ Names are the field names from `api/src/core/config.py`, uppercased. Unrecognize
 
 ## Text normalization
 
-`normalization_options` on the speech endpoints, per request. The normalizer runs for English only, the one language with a normalizer registered. Other languages go to the phonemizer as written, `remove_emoji` aside.
+`normalization_options` on the speech endpoints, per request. The normalizer runs for English and Brazilian Portuguese (numbers, ordinals, currency, dates, times, units). Other languages go to the phonemizer as written, `remove_emoji` aside.
 
 | Field | Default | |
 |---|---|---|
