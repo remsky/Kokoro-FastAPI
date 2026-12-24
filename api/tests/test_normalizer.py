@@ -172,6 +172,10 @@ CASES = [
     ("It is 0.5 done", "It is zero point five done"),
     # ranges and dotted versions (pr #492)
     ("Pages 10-20", "Pages ten to twenty"),
+    # an en dash range reads like a hyphen range, not "ten- twenty"
+    ("Pages 10–20", "Pages ten to twenty"),
+    ("Cook for 10–15 minutes", "Cook for ten to fifteen minutes"),
+    ("From 1990–2000", "From nineteen ninety to two thousand"),
     ("Version 2.0.1 released", "Version two point zero point one released"),
     ("Python 3.10.12", "Python three point ten point twelve"),
     ("100% sure", "one hundred percent sure"),
