@@ -75,6 +75,11 @@ CASES = [
         "O código 1234567890123456789012345678901234567890",
         OPTIONS,
     ),
+    ("É o 1º lugar e a 2ª vez", "É o primeiro lugar e a segunda vez", OPTIONS),
+    ("A 21ª edição", "A vigésima primeira edição", OPTIONS),
+    ("No 3.º andar", "No terceiro andar", OPTIONS),
+    ("O 100º cliente", "O centésimo cliente", OPTIONS),
+    ("Faz 1ºC", "Faz 1ºC", OPTIONS),
 ]
 
 

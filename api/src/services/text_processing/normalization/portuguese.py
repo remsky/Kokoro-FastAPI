@@ -25,6 +25,9 @@ class PortugueseNormalizer(Normalizer):
         re.IGNORECASE,
     )
     PERCENT_PATTERN = re.compile(r"(?<=\d)\s?%")
+    ORDINAL_PATTERN = re.compile(
+        r"(?<![\w.,])(?P<number>\d{1,4})\.?(?P<mark>[ºª])(?!\w)"
+    )
     TIME_PATTERN = re.compile(
         r"(?<![\w:])(?P<hour>\d{1,2})(?P<sep>[:h])(?P<minute>\d{2})(?:\s?(?:h|min|m)\b)?(?![\w:])",
         re.IGNORECASE,
@@ -93,6 +96,7 @@ class PortugueseNormalizer(Normalizer):
         return self.TIME_PATTERN.sub(spell, text)
 
     def numbers(self, text: str) -> str:
+        text = self.ORDINAL_PATTERN.sub(self._ordinal, text)
         text = self.CURRENCY_PATTERN.sub(self._currency, text)
         text = self.PERCENT_PATTERN.sub(" por cento", text)
 
@@ -163,6 +167,15 @@ class PortugueseNormalizer(Normalizer):
             return " ".join(parts)
         except (NotImplementedError, OverflowError, ValueError):
             return match.group()
+
+    def _ordinal(self, match: re.Match[str]) -> str:
+        number = int(match.group("number"))
+        if number == 0:
+            return match.group()
+        words = num2words(number, lang="pt_BR", to="ordinal")
+        if match.group("mark") == "ª":
+            words = " ".join(word[:-1] + "a" for word in words.split())
+        return words
 
     def _feminine(self, words: str) -> str:
         tokens = words.split()
