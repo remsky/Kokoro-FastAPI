@@ -19,6 +19,7 @@ Per-PR attribution and contributor credits are published automatically on the co
 - A minus sign after the currency symbol is read as negative money: `$-5` is "minus five dollars" (was "dollar minus five")
 - Money with more than two decimals is read as a decimal number: `$3.499` is "three point four nine nine dollars" (was "three dollars and four hundred and ninety-nine cents"), and `$0.0012` no longer becomes "twelve cents"
 - Non-streamed WAV (`"stream": false`) has its real length in the header. It said 4 GB, so readers that trust the header, like Python's `wave`, reported a one-sentence file as about 25 hours long (#586)
+- The web player works behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`. It used to take an empty root path there, so the voice list and every request went to the wrong URL
 
 ## [v0.10.0] - 2026-11-08: Websockets/Realtime API, CPU Memory & API Keys
 ### Added
