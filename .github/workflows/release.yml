@@ -27,21 +27,23 @@ jobs:
     outputs:
       version: ${{ steps.get-version.outputs.version }}
       version_tag: ${{ steps.get-version.outputs.version_tag }}
-      source_ref: ${{ steps.resolve-ref.outputs.source_ref }}
+      checkout_ref: ${{ steps.resolve-ref.outputs.checkout_ref }}
     steps:
       - name: Resolve source ref
         id: resolve-ref
         run: |
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             echo "source_ref=${{ inputs.branch_name }}" >> $GITHUB_OUTPUT
+            echo "checkout_ref=${{ inputs.branch_name }}" >> $GITHUB_OUTPUT
           else
             echo "source_ref=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+            echo "checkout_ref=${{ github.sha }}" >> $GITHUB_OUTPUT
           fi
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ steps.resolve-ref.outputs.source_ref }}
+          ref: ${{ steps.resolve-ref.outputs.checkout_ref }}
           fetch-depth: 0
 
       - name: Get version from VERSION file
@@ -106,7 +108,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare-release.outputs.source_ref }}
+          ref: ${{ needs.prepare-release.outputs.checkout_ref }}
 
       - name: Free disk space
         run: |
@@ -156,6 +158,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       packages: write
+      id-token: write
+      attestations: write
     env:
       REGISTRY: ${{ vars.REGISTRY || 'ghcr.io' }}
       OWNER: ${{ vars.OWNER || 'remsky' }}
@@ -172,6 +176,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create multi-platform manifest
+        id: manifest
         run: |
           VERSION_TAG="${{ needs.prepare-release.outputs.version_tag }}"
           TARGET="${{ matrix.build_target }}"
@@ -258,19 +263,31 @@ jobs:
           for TAG in $MANIFEST_TAGS; do
             docker buildx imagetools create \
               "${ANNOTATIONS[@]}" \
+              --metadata-file metadata.json \
               -t ${REGISTRY}/${OWNER}/${PACKAGE}:${TAG} \
               "${SOURCES[@]}"
           done
 
-          # Publish the rolling tag(s) only for clean release tags (no branch suffix).
-          if [[ "$VERSION_TAG" != *"-"* ]]; then
-            for TAG in $LATEST_TAGS; do
-              docker buildx imagetools create \
-                "${ANNOTATIONS[@]}" \
-                -t ${REGISTRY}/${OWNER}/${PACKAGE}:${TAG} \
-                "${SOURCES[@]}"
-            done
-          fi
+          DIGEST=$(jq -er '."containerimage.descriptor".digest' metadata.json)
+          echo "image=${REGISTRY}/${OWNER}/${PACKAGE}" >> "$GITHUB_OUTPUT"
+          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
+          echo "latest_tags=${LATEST_TAGS}" >> "$GITHUB_OUTPUT"
+
+      - name: Sign build provenance
+        if: github.event_name == 'push'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.manifest.outputs.image }}
+          subject-digest: ${{ steps.manifest.outputs.digest }}
+
+      # Publish the rolling tag(s) only for clean release tags (no branch suffix).
+      - name: Publish rolling tags
+        if: ${{ !contains(needs.prepare-release.outputs.version_tag, '-') }}
+        run: |
+          IMAGE="${{ steps.manifest.outputs.image }}"
+          for TAG in ${{ steps.manifest.outputs.latest_tags }}; do
+            docker buildx imagetools create -t "${IMAGE}:${TAG}" "${IMAGE}@${{ steps.manifest.outputs.digest }}"
+          done
 
   create-release:
     needs: [prepare-release, create-manifests]
@@ -281,7 +298,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare-release.outputs.source_ref }}
+          ref: ${{ needs.prepare-release.outputs.checkout_ref }}
           fetch-depth: 0
 
       - name: Generate release notes
@@ -289,7 +306,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare-release.outputs.version_tag }}
-          REF: ${{ needs.prepare-release.outputs.source_ref }}
+          REF: ${{ needs.prepare-release.outputs.checkout_ref }}
         run: |
           echo "Curated summary: [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/CHANGELOG.md)" > notes.md
           gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes"             -f tag_name="${TAG}" -f target_commitish="${REF}" --jq .body             | sed '/^## What.s Changed$/d' >> notes.md
@@ -300,7 +317,7 @@ jobs:
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: ${{ needs.prepare-release.outputs.version_tag }}
-          target_commitish: ${{ needs.prepare-release.outputs.source_ref }}
+          target_commitish: ${{ needs.prepare-release.outputs.checkout_ref }}
           name: ${{ steps.notes.outputs.name }}
           body_path: notes.md
           draft: false
