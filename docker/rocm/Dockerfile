@@ -23,17 +23,14 @@ RUN apt-get update && apt upgrade -y && apt-get install -y --no-install-recommen
     && mkdir -p /usr/share/espeak-ng-data \
     && ln -s /usr/lib/*/espeak-ng-data/* /usr/share/espeak-ng-data/ \
 
-    # Install UV using the installer script
-    && curl -LsSf https://astral.sh/uv/install.sh | sh \
-    && mv /root/.local/bin/uv /usr/local/bin/ \
-    && mv /root/.local/bin/uvx /usr/local/bin/ \
-
     # Create non-root user and set up directories and permissions
     && useradd -m -u 1001 appuser \
     && mkdir -p /app/api/src/models/v1_0 \
     && chown -R appuser:appuser /app \
     # Models folder
     && mkdir -p /app/api/src/models/v1_0
+
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /usr/local/bin/
 
 USER appuser
 WORKDIR /app

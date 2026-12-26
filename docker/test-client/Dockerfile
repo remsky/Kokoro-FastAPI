@@ -22,13 +22,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # libsndfile1 is required by `soundfile` for decoding flac/ogg/wav formats.
 # faster-whisper's own pyav dependency handles mp3/opus/aac. curl fetches
-# the prebaked Whisper weights and the uv installer.
+# the prebaked Whisper weights.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libsndfile1 curl ca-certificates \
-    && rm -rf /var/lib/apt/lists/* \
-    && curl -LsSf https://astral.sh/uv/install.sh | sh \
-    && mv /root/.local/bin/uv /usr/local/bin/uv \
-    && mv /root/.local/bin/uvx /usr/local/bin/uvx
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /usr/local/bin/
 
 # Pre-fetch Whisper weights before lockfile COPY so dep changes don't re-download 470MB
 RUN mkdir -p /opt/whisper/small \
