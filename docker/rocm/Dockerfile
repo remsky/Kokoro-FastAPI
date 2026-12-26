@@ -52,8 +52,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Enabled by default; set --build-arg INCLUDE_JAPANESE=false to skip and shave the image.
 # Keep true. Setting false silently breaks ja generation.
 ARG INCLUDE_JAPANESE=true
+COPY docker/scripts/install_unidic.sh /tmp/
 RUN if [ "$INCLUDE_JAPANESE" = "true" ]; then \
-        .venv/bin/python -m unidic download; \
+        sh /tmp/install_unidic.sh; \
     fi
 
 # Run kdb files (shape files for MIOpen)

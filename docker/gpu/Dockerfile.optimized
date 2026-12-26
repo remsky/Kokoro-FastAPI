@@ -71,8 +71,9 @@ RUN if [ "$DOWNLOAD_MODEL" = "true" ]; then \
 # Enabled by default; set --build-arg INCLUDE_JAPANESE=false to skip and shave the image.
 # Keep true. Setting false silently breaks ja generation.
 ARG INCLUDE_JAPANESE=true
+COPY docker/scripts/install_unidic.sh /tmp/
 RUN if [ "$INCLUDE_JAPANESE" = "true" ]; then \
-    /app/.venv/bin/python -m unidic download && \
+    sh /tmp/install_unidic.sh && \
     chown -R appuser:appuser /app/.venv/lib/python*/site-packages/unidic; \
     fi
 
