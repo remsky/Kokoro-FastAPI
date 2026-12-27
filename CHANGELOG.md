@@ -10,6 +10,7 @@ Per-PR attribution and contributor credits are published automatically on the co
 
 ### Fixed
 - The web player works behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`. It used to take an empty root path there, so the voice list and every request went to the wrong URL
+- Four-digit numbers with a zero in the tens place are read like years: `1900` is "nineteen hundred" (was "nineteen zero") and `1903` is "nineteen oh three" (was "nineteen three")
 
 ## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese
 ### Added

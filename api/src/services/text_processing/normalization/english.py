@@ -41,7 +41,14 @@ def translate_multiplier(multiplier: str) -> str:
 
 def split_four_digit(number: float):
     digits = str(conditional_int(number))
-    return f"{INFLECT_ENGINE.number_to_words(digits[:2])} {INFLECT_ENGINE.number_to_words(digits[2:])}"
+    high = INFLECT_ENGINE.number_to_words(digits[:2])
+    low = digits[2:]
+    # inflect reads "00" as "zero" and "05" as "five"
+    if low == "00":
+        return f"{high} hundred"
+    if low.startswith("0"):
+        return f"{high} oh {INFLECT_ENGINE.number_to_words(low)}"
+    return f"{high} {INFLECT_ENGINE.number_to_words(low)}"
 
 
 def unchanged_on_error(handler):
