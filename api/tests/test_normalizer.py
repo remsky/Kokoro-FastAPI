@@ -328,6 +328,10 @@ OPTION_CASES = [
     ("It falls 1 ft/s", "It falls one foot per second", UNITS),
     ("Rain at 2 cm/h", "Rain at two centimeters per hour", UNITS),
     ("A 5 MV line", "A five megavolts line", UNITS),
+    # the number was dropped for ohm units, whose keys are not lowercase
+    ("A 3 Ω resistor", "A three ohms resistor", UNITS),
+    ("A 1 Ω resistor", "A one ohm resistor", UNITS),
+    ("A 10kΩ resistor", "A ten kiloohms resistor", UNITS),
     (
         "Visit www.example.com",
         "Visit www-example-com",
