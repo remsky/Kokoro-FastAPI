@@ -73,6 +73,9 @@ CASES = [
     ("It costs $50.", "It costs fifty dollars."),
     ("£5.50 please", "five pounds and fifty pence please"),
     ("$1 trillion", "one trillion dollars"),
+    ("It costs $1 today", "It costs one dollar today"),
+    ("It costs £1.00 today", "It costs one pound today"),
+    ("A change of -$1", "A change of minus one dollar"),
     ("Costs $1,000,000", "Costs one million dollars"),
     ("-$5", "minus five dollars"),
     # minus sign after the currency symbol

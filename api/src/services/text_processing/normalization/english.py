@@ -335,7 +335,8 @@ class EnglishNormalizer(Normalizer):
             if multiplier != "":
                 multiplier = f" {multiplier}"
 
-            bills = INFLECT_ENGINE.plural(bill, count=number)
+            singular = abs(number) == 1 and not multiplier
+            bills = bill if singular else INFLECT_ENGINE.plural(bill)
             if number % 1 == 0 or multiplier != "":
                 whole = INFLECT_ENGINE.number_to_words(conditional_int(number))
                 return f"{whole}{multiplier} {bills}"
