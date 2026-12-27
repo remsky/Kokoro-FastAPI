@@ -18,7 +18,7 @@ ARG ROCBLAS_VERSION=6.4.4-1
 # Keep true. Setting false silently breaks ja generation.
 ARG INCLUDE_JAPANESE=true
 # Set to 1 to pre-compile .pyc files: faster first start, larger image.
-ARG UV_COMPILE_BYTECODE=0
+ARG UV_COMPILE_BYTECODE=1
 
 ENV DEBIAN_FRONTEND=noninteractive \
     ROCM_VERSION=${ROCM_VERSION} \
@@ -46,9 +46,8 @@ COPY pyproject.toml uv.lock ./
 # `uv sync` installs the project itself in editable mode, and setuptools requires
 # api/src to exist (the real source is copied in the runtime stage), hence the mkdir.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    mkdir -p api/src && \
     uv venv --python 3.12 && \
-    uv sync --frozen --no-dev --extra rocm
+    uv sync --frozen --no-dev --extra rocm --no-install-project
 
 RUN if [ "$INCLUDE_JAPANESE" = "true" ]; then \
         .venv/bin/python -m unidic download; \
