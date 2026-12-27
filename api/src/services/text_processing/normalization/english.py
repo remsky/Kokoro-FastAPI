@@ -227,7 +227,8 @@ class EnglishNormalizer(Normalizer):
         return super().cjk_punctuation(text)
 
     TIME_PATTERN = re.compile(
-        r"([0-9]{1,2} ?: ?[0-9]{2}( ?: ?[0-9]{2})?)( ?(pm|am)\b)?", re.IGNORECASE
+        r"(?<!\d)([0-9]{1,2} ?: ?[0-9]{2}( ?: ?[0-9]{2})?)(?!\d)( ?(pm|am)\b)?",
+        re.IGNORECASE,
     )
 
     def times(self, text: str) -> str:
