@@ -8,6 +8,9 @@ Per-PR attribution and contributor credits are published automatically on the co
 ### Added
 - Docker images are signed with build provenance. Check one with `gh attestation verify oci://ghcr.io/remsky/kokoro-fastapi-cpu:latest --repo remsky/Kokoro-FastAPI`
 
+### Fixed
+- The web player works behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`. It used to take an empty root path there, so the voice list and every request went to the wrong URL
+
 ## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese
 ### Added
 - Brazilian Portuguese text normalization for numbers, ordinals, common currencies, dates, times, and units (#392, #598)
