@@ -30,6 +30,10 @@ on:
         required: false
         type: boolean
         default: true
+      push_tag:
+        description: 'Push to GHCR under this tag, e.g. v0.11.1-rc1-multistage (blank = build only)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -73,6 +77,9 @@ jobs:
 
   build-images:
     needs: setup
+    permissions:
+      contents: read
+      packages: write
     env:
       DOCKER_BUILDKIT: 1
       BUILDKIT_STEP_LOG_MAX_SIZE: 10485760
@@ -95,11 +102,24 @@ jobs:
         with:
           driver-opts: image=moby/buildkit:v0.21.1
 
+      - name: Log in to GitHub Container Registry
+        if: ${{ inputs.push_tag && !inputs.dry_run }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build image
+        env:
+          PUSH_TAG: ${{ inputs.push_tag }}
         run: |
           TARGET="${{ matrix.build_target }}-${{ matrix.platform }}"
           if [[ "${{ inputs.dry_run }}" == "true" ]]; then
             docker buildx bake "$TARGET" --print
+          elif [[ -n "$PUSH_TAG" ]]; then
+            export VERSION="$PUSH_TAG" REVISION="$(git rev-parse HEAD)" CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            docker buildx bake "$TARGET" --push --progress=plain
           else
             docker buildx bake "$TARGET" --progress=plain
           fi
