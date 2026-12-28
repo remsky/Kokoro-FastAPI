@@ -1086,6 +1086,37 @@ async def test_speed_and_normalization_encode_complete_stream(
         assert abs(audio).max() < 0.96
 
 
+@pytest.mark.asyncio
+async def test_model_mode_pause_keeps_encoded_stream_complete(monkeypatch):
+    """The unified stream encodes speech around a pause and keeps its timeline."""
+    monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "model")
+    monkeypatch.setattr("api.src.services.tts_service.settings.normalize_audio", False)
+    service, _ = await _tone_service()
+    writer = StreamingAudioWriter("mp3", 24000)
+    timings = []
+    chunks = [
+        chunk
+        async for chunk in service.generate_audio_stream(
+            "Tone. [pause:0.5s] Tone.",
+            "af_heart",
+            writer,
+            output_format="mp3",
+            return_timestamps=True,
+            timings=timings,
+        )
+    ]
+    writer.close()
+    blob = b"".join(chunk.output for chunk in chunks if chunk.output)
+    with av.open(io.BytesIO(blob)) as container:
+        seconds = sum(f.samples / f.sample_rate for f in container.decode(audio=0))
+    assert seconds == pytest.approx(2.5, abs=0.2)
+    assert [t["text"].strip() for t in timings] == ["Tone.", "", "Tone."]
+    assert [t["start"] for t in timings] == pytest.approx([0.0, 0.998, 1.498], abs=0.01)
+    assert [t["end"] for t in timings] == pytest.approx([0.998, 1.498, 2.496], abs=0.01)
+    words = [w for chunk in chunks for w in chunk.word_timestamps or []]
+    assert [w.start_time for w in words] == pytest.approx([0.2, 1.698], abs=0.02)
+
+
 async def test_default_mode_does_not_create_filter(monkeypatch):
     monkeypatch.setattr("api.src.services.tts_service.settings.speed_mode", "model")
     monkeypatch.setattr("api.src.services.tts_service.settings.normalize_audio", False)
