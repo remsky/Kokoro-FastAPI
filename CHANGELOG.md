@@ -4,6 +4,10 @@ Notable changes to this project will be documented in this file.
 
 Per-PR attribution and contributor credits are published automatically on the corresponding GitHub release page; this file is the curated, human-readable summary.
 
+## [Unreleased]
+### Fixed
+- A hyphen range between money amounts or times reads as a range: `$5-$10` is "five dollars to ten dollars" and `9:00-5:00` is "nine o'clock to five o'clock". Both used to glue the second value onto the first, as "five dollarsminus ten dollars"
+
 ## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese
 ### Added
 - Brazilian Portuguese text normalization for numbers, ordinals, common currencies, dates, times, and units (#392, #598)
