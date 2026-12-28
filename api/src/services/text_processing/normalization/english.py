@@ -8,6 +8,7 @@ import inflect
 from .base import Normalizer
 from .english_data import (
     INFLECT_NOUNS,
+    MILLI_UNITS,
     MONEY_UNITS,
     SYMBOL_REPLACEMENTS,
     VALID_TLDS,
@@ -18,8 +19,8 @@ INFLECT_ENGINE = inflect.engine()
 for singular, plural in INFLECT_NOUNS.items():
     INFLECT_ENGINE.defnoun(singular, plural)
 
-# Units match case-insensitively and are looked up lowercased; "Ω".lower() is "ω".
-UNIT_NAMES = {unit.lower(): name for unit, name in VALID_UNITS.items()}
+# Units match case-insensitively; casefold also folds the micro sign into Greek mu.
+UNIT_NAMES = {unit.casefold(): name for unit, name in VALID_UNITS.items()}
 
 
 def conditional_int(number: float, threshold: float = 0.00001):
@@ -188,8 +189,10 @@ class EnglishNormalizer(Normalizer):
             unit_string = u.group(6).strip()
             unit = unit_string
 
-            if unit_string.lower() in UNIT_NAMES:
-                unit = UNIT_NAMES[unit_string.lower()].split(" ")
+            if unit_string.casefold() in UNIT_NAMES:
+                unit = UNIT_NAMES[unit_string.casefold()].split(" ")
+                if unit_string.startswith("m"):
+                    unit[0] = MILLI_UNITS.get(unit[0], unit[0])
 
                 # Handles the B vs b case
                 if unit[0].endswith("bit"):

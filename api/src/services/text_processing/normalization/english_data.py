@@ -43,6 +43,15 @@ VALID_TLDS = [
     "co",
 ]
 
+# units where a lowercase "m" is milli; mhz and mb stay mega, people type those lowercase
+MILLI_UNITS = {
+    "megavolt": "millivolt",
+    "megaamp": "milliamp",
+    "megawatt": "milliwatt",
+    "megajoule": "millijoule",
+    "megaohm": "milliohm",
+}
+
 VALID_UNITS = {
     "m": "meter",
     "cm": "centimeter",

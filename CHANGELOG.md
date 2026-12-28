@@ -16,6 +16,8 @@ Per-PR attribution and contributor credits are published automatically on the co
 - Times with seconds: `10:30:00` is "ten thirty" (was "ten thirty and zero seconds"), and `10:00:05` is "ten o'clock and five seconds" (was "ten and five seconds")
 - With unit normalization on, `ml`, `mm/s`, `ft/s`, `cm/h` and `MV` are read with correct names: "milliliters", "millimeters per second", "one foot per second" (was "one feet" / "three feets"), "centimeters per hour" (was "per day") and "megavolts" (was "mergavolts")
 - With unit normalization on, ohm values keep their number: `3 Ω` is "three ohms" and `10kΩ` is "ten kiloohms" (was "Ω" and "k Ω", with the number dropped)
+- With unit normalization on, a lowercase `m` is milli for volts, amps, watts, joules and ohms: `500 mA` is "five hundred milliamps" (was "megaamps"). `MW`, `MV` etc are still mega
+- With unit normalization on, `10μF` typed with a Greek mu is "ten microfarads" (was "μ F", with the number dropped)
 - `$1` is "one dollar" and `£1` is "one pound" (was "one dollars" and "one pounds")
 
 ## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese

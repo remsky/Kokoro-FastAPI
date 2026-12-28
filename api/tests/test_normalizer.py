@@ -335,6 +335,19 @@ OPTION_CASES = [
     ("A 3 Ω resistor", "A three ohms resistor", UNITS),
     ("A 1 Ω resistor", "A one ohm resistor", UNITS),
     ("A 10kΩ resistor", "A ten kiloohms resistor", UNITS),
+    # lowercase m is milli for electrical units, but mhz and mb stay mega
+    ("A 5 mV line", "A five millivolts line", UNITS),
+    ("A 500 mA fuse", "A five hundred milliamps fuse", UNITS),
+    ("A 5 mW laser", "A five milliwatts laser", UNITS),
+    ("A 5 MW plant", "A five megawatts plant", UNITS),
+    ("A 5 mJ pulse", "A five millijoules pulse", UNITS),
+    ("A 5 mΩ shunt", "A five milliohms shunt", UNITS),
+    ("A 5 MΩ resistor", "A five megaohms resistor", UNITS),
+    ("A 5 mhz clock", "A five megahertz clock", UNITS),
+    ("A 10mb file", "A ten megabits file", UNITS),
+    # Greek mu and the micro sign
+    ("A 10\u03bcF cap", "A ten microfarads cap", UNITS),
+    ("A 10\u00b5F cap", "A ten microfarads cap", UNITS),
     (
         "Visit www.example.com",
         "Visit www-example-com",
