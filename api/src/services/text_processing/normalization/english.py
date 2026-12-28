@@ -218,7 +218,16 @@ class EnglishNormalizer(Normalizer):
         r"([0-9]{1,2} ?: ?[0-9]{2}( ?: ?[0-9]{2})?)( ?(pm|am)\b)?", re.IGNORECASE
     )
 
+    # a hyphen between two times is a range, like the plain number range in numbers()
+    TIME_RANGE_PATTERN = re.compile(
+        r"(?<![\d:])(\d{1,2} ?: ?\d{2}(?: ?: ?\d{2})?(?: ?(?:am|pm)\b)?)"
+        r"-(?=\d{1,2} ?: ?\d{2})",
+        re.IGNORECASE,
+    )
+
     def times(self, text: str) -> str:
+        text = self.TIME_RANGE_PATTERN.sub(r"\1 to ", text)
+
         def handle(t: re.Match[str]) -> str:
             time_parts = t.group(1).split(":")
             minute = int(time_parts[1])
@@ -259,6 +268,9 @@ class EnglishNormalizer(Normalizer):
         text = re.sub(r"(?<=\d)S", " S", text)
         text = self._comma_groups(text)
         text = re.sub(r"(?<=\d)-(?=\d)", " to ", text)
+        # the same range between two money amounts, where the hyphen would
+        # otherwise be read as the second amount's minus sign
+        text = self.MONEY_RANGE_PATTERN.sub(r"\1 to ", text)
         # version-like sequences (2.0.1, 10.3.2) before NUMBER_PATTERN eats the first decimal
         text = self._versions(text)
         text = self._money(text)
@@ -300,6 +312,18 @@ class EnglishNormalizer(Normalizer):
         + NUMBER_BODY
         + MONEY_MULTIPLIER
         + NOT_GLUED_AFTER,
+        re.IGNORECASE,
+    )
+
+    MONEY_RANGE_PATTERN = re.compile(
+        r"(["
+        + "".join(MONEY_UNITS.keys())
+        + r"]-?"
+        + NUMBER_BODY
+        + MONEY_MULTIPLIER
+        + r")-(?=["
+        + "".join(MONEY_UNITS.keys())
+        + r"]-?(?:\d|\.\d))",
         re.IGNORECASE,
     )
 
