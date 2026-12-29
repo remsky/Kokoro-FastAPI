@@ -105,6 +105,15 @@ def test_prosody_rate_percent_and_number():
     assert out == "[rate:0.8] a [rate:1.0] [rate:1.2] b [rate:1.0]"
 
 
+def test_prosody_signed_percent_is_a_relative_change():
+    out = translate_ssml(
+        '<speak><prosody rate="+30.00%">a</prosody><prosody rate="-20%">b</prosody></speak>',
+        default_voice="af_bella",
+        allow_voice_tags=True,
+    )
+    assert out == "[rate:1.3] a [rate:1.0] [rate:0.8] b [rate:1.0]"
+
+
 def test_prosody_rate_clamps_to_the_request_bounds():
     out = translate_ssml(
         '<speak><prosody rate="900%">a</prosody><prosody rate="0.05">b</prosody></speak>',

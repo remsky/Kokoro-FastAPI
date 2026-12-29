@@ -6,14 +6,34 @@ Per-PR attribution and contributor credits are published automatically on the co
 
 ## [Unreleased]
 ### Added
-- Brazilian Portuguese text normalization for numbers, common currencies, times, and units (#392, #598)
+- Docker images are signed with build provenance. Check one with `gh attestation verify oci://ghcr.io/remsky/kokoro-fastapi-cpu:latest --repo remsky/Kokoro-FastAPI`
 
 ### Fixed
+- The web player works behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`. It used to take an empty root path there, so the voice list and every request went to the wrong URL
 - A decimal written without a leading zero is read without one: `.45` is "point four five", not "zero point four five" (#601)
+- Four-digit numbers with a zero in the tens place are read like years: `1900` is "nineteen hundred" (was "nineteen zero") and `1903` is "nineteen oh three" (was "nineteen three")
+- A range written with an en dash reads like one written with a hyphen: `10–20` is "ten to twenty" (was "ten- twenty")
+- A clock time is no longer read out of the middle of a longer number: `ISO 27001:2022` was "ISO 270one twenty22", and is now "ISO twenty-seven thousand and one:twenty twenty-two"
+- Times with seconds: `10:30:00` is "ten thirty" (was "ten thirty and zero seconds"), and `10:00:05` is "ten o'clock and five seconds" (was "ten and five seconds")
+- With unit normalization on, `ml`, `mm/s`, `ft/s`, `cm/h` and `MV` are read with correct names: "milliliters", "millimeters per second", "one foot per second" (was "one feet" / "three feets"), "centimeters per hour" (was "per day") and "megavolts" (was "mergavolts")
+- With unit normalization on, ohm values keep their number: `3 Ω` is "three ohms" and `10kΩ` is "ten kiloohms" (was "Ω" and "k Ω", with the number dropped)
+- With unit normalization on, a lowercase `m` is milli for volts, amps, watts, joules and ohms: `500 mA` is "five hundred milliamps" (was "megaamps"). `MW`, `MV` etc are still mega
+- With unit normalization on, `10μF` typed with a Greek mu is "ten microfarads" (was "μ F", with the number dropped)
+- `$1` is "one dollar" and `£1` is "one pound" (was "one dollars" and "one pounds")
+
+## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese
+### Added
+- Brazilian Portuguese text normalization for numbers, ordinals, common currencies, dates, times, and units (#392, #598)
+- `SPEED_MODE=stretch` (default `model`): speech is generated at normal pace then sped up or slowed down without changing pitch. Pauses scale with the speed in this mode (#551)
+- `NORMALIZE_AUDIO=true` optionally brings quiet voices closer to louder ones while limiting peaks; it is off by default (#551)
+
+### Fixed
+- SSML `<prosody rate="+20%">` speaks 20% faster and `rate="-20%"` 20% slower. Both used to slow speech to the 0.25 minimum
 - A URL that starts with `HTTPS://` or `Https://` is read as "https", not "http"
 - SSML `<voice>` names with characters outside valid voice names are ignored instead of emitting extra control tags
 - `GAP_TRIM_MS=0` turns the base chunk trim off. It used to slice every chunk to nothing, so all audio came back silent
 - Money with cents reads the whole part right: `-$1.50` is "minus one dollar and fifty cents" (was "minus two dollars"), and `$1.05` says "one dollar", not "one dollars"
+- A minus sign after the currency symbol is read as negative money: `$-5` is "minus five dollars" (was "dollar minus five")
 - Money with more than two decimals is read as a decimal number: `$3.499` is "three point four nine nine dollars" (was "three dollars and four hundred and ninety-nine cents"), and `$0.0012` no longer becomes "twelve cents"
 - Non-streamed WAV (`"stream": false`) has its real length in the header. It said 4 GB, so readers that trust the header, like Python's `wave`, reported a one-sentence file as about 25 hours long (#586)
 

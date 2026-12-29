@@ -6,7 +6,8 @@ import os
 import re
 import tempfile
 import time
-from contextlib import suppress
+from collections import deque
+from contextlib import aclosing, suppress
 from typing import AsyncGenerator, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -22,7 +23,7 @@ from ..inference.model_manager import (
 )
 from ..inference.voice_manager import get_manager as get_voice_manager
 from ..structures.schemas import NormalizationOptions, clamp_rate
-from .audio import AudioNormalizer, AudioService
+from .audio import AudioFilterStream, AudioNormalizer, AudioService
 from .streaming_audio_writer import StreamingAudioWriter, set_wav_sizes
 from .text_processing.text_processor import (
     check_pause_budget,
@@ -336,6 +337,26 @@ class TTSService:
         silence_unspoken: bool = True,
     ) -> AsyncGenerator[AudioChunk, None]:
         """Generate and stream audio chunks."""
+        if settings.speed_mode == "stretch" or settings.normalize_audio:
+            async with aclosing(
+                self._generate_filtered_stream(
+                    text,
+                    voice,
+                    writer,
+                    speed,
+                    output_format,
+                    lang_code,
+                    volume_multiplier,
+                    normalization_options,
+                    return_timestamps,
+                    allow_voice_tags,
+                    timings,
+                    silence_unspoken,
+                )
+            ) as stream:
+                async for chunk in stream:
+                    yield chunk
+            return
         stream_normalizer = AudioNormalizer()
         chunk_index = 0
         current_offset = 0.0
@@ -511,6 +532,160 @@ class TTSService:
         except Exception as e:
             logger.error(f"Error in phoneme audio generation: {str(e)}")
             raise e
+
+    # TODO: fold into generate_audio_stream, so there's one streaming path to maintain
+    async def _generate_filtered_stream(
+        self,
+        text,
+        voice,
+        writer,
+        speed,
+        output_format,
+        lang_code,
+        volume_multiplier,
+        normalization_options,
+        return_timestamps,
+        allow_voice_tags,
+        timings,
+        silence_unspoken,
+    ):
+        """Keep filter delay independent of the source chunks' caption timeline."""
+        check_pause_budget(text)
+        normalizer = AudioNormalizer()
+        processor = None
+        pending_words = deque()
+        timeline = 0.0
+        emitted_samples = 0
+
+        async def run_filter(operation, *args):
+            # A cancelled to_thread keeps running; join it before releasing its graph.
+            task = asyncio.create_task(asyncio.to_thread(operation, *args))
+            try:
+                return await asyncio.shield(task)
+            except asyncio.CancelledError:
+                await task
+                raise
+
+        async def output(audio, final=False):
+            nonlocal emitted_samples
+            emitted_samples += len(audio)
+            end = emitted_samples / 24000
+            words = []
+            while pending_words and (final or pending_words[0].start_time < end):
+                words.append(pending_words.popleft())
+            audio = np.clip(np.rint(audio * 32768), -32768, 32767).astype(np.int16)
+            chunk = AudioChunk(audio, word_timestamps=words)
+            if output_format:
+                return await AudioService.convert_audio(
+                    chunk,
+                    output_format,
+                    writer,
+                    trim_audio=False,
+                    normalizer=normalizer,
+                    is_last_chunk=final,
+                )
+            chunk.audio = normalizer.normalize(audio)
+            return chunk
+
+        try:
+            await self.model_manager.ensure_backend()
+            async for (
+                voice_name,
+                voice_path,
+                pipeline_lang,
+                segment_rate,
+                chunk_text,
+                tokens,
+                pause_s,
+            ) in self._split_multi_voice(
+                text, voice, lang_code, normalization_options, allow_voice_tags
+            ):
+                effective_speed = clamp_rate(speed * segment_rate)
+                factor = effective_speed if settings.speed_mode == "stretch" else 1.0
+                # Explicit rate changes are discontinuities: drain the old rate first.
+                if processor is not None and processor.speed != factor:
+                    tail = await run_filter(processor.flush)
+                    if len(tail):
+                        yield await output(tail)
+                    processor.close()
+                    processor = None
+                    timeline = emitted_samples / 24000
+                if processor is None:
+                    processor = AudioFilterStream(
+                        factor,
+                        normalize=settings.normalize_audio,
+                        gain=volume_multiplier,
+                    )
+                start = timeline
+                if pause_s is not None and pause_s > 0:
+                    samples = round(pause_s * 24000)
+                    # Bound allocations even for a long explicit pause.
+                    for offset in range(0, samples, 24000):
+                        silence = np.zeros(min(24000, samples - offset), np.float32)
+                        processed = await run_filter(processor.push, silence)
+                        timeline += len(silence) / (24000 * factor)
+                        if len(processed):
+                            yield await output(processed)
+                elif tokens or chunk_text.strip():
+                    model_speed = (
+                        1.0 if settings.speed_mode == "stretch" else effective_speed
+                    )
+                    async with aclosing(
+                        self._process_chunk(
+                            chunk_text,
+                            tokens,
+                            voice_name,
+                            voice_path,
+                            model_speed,
+                            writer,
+                            output_format=None,
+                            volume_multiplier=1.0
+                            if settings.normalize_audio
+                            else volume_multiplier,
+                            normalizer=normalizer,
+                            lang_code=pipeline_lang,
+                            return_timestamps=return_timestamps,
+                        )
+                    ) as chunks:
+                        async for chunk in chunks:
+                            for word in chunk.word_timestamps or []:
+                                word.start_time = (
+                                    timeline + max(0.0, word.start_time) / factor
+                                )
+                                word.end_time = (
+                                    timeline + max(0.0, word.end_time) / factor
+                                )
+                                if allow_voice_tags:
+                                    word.voice = voice_name
+                                pending_words.append(word)
+                            timeline += len(chunk.audio) / (24000 * factor)
+                            processed = await run_filter(processor.push, chunk.audio)
+                            if len(processed):
+                                yield await output(processed)
+                if timings is not None and timeline > start:
+                    entry = {
+                        "text": "" if pause_s else chunk_text,
+                        "start": round(start, 3),
+                        "end": round(timeline, 3),
+                    }
+                    if allow_voice_tags and not pause_s:
+                        entry["voice"] = voice_name
+                    timings.append(entry)
+            if (
+                silence_unspoken
+                and timeline == 0
+                and settings.unspoken_input_pause_s > 0
+            ):
+                samples = int(settings.unspoken_input_pause_s * 24000)
+                yield await output(np.zeros(samples, np.float32), final=True)
+            elif processor is not None:
+                tail = await run_filter(processor.flush)
+                yield await output(tail, final=True)
+        finally:
+            if processor is not None:
+                processor.close()
+            if output_format:
+                writer.close()
 
     async def generate_audio(
         self,

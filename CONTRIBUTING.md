@@ -73,7 +73,7 @@ Task guides in `.claude/skills/`, written for coding agents, readable as plain m
 
 - [api-contrib](.claude/skills/api-contrib/SKILL.md): API module layout, endpoint gating, test expectations.
 - [web-contrib](.claude/skills/web-contrib/SKILL.md): web player constraints, MSE gotchas, unit and e2e tests.
-- [adding-normalizer](.claude/skills/adding-normalizer/SKILL.md): adding a language normalizer.
+- [normalizer](.claude/skills/normalizer/SKILL.md): changing how text is read, adding a language, the readings report.
 - [integration-tests](.claude/skills/integration-tests/SKILL.md): the e2e suite against a live server.
 - [readme-benchmarks](.claude/skills/readme-benchmarks/SKILL.md): benchmark runs and README plots.
 - [consumer-check](.claude/skills/consumer-check/SKILL.md): finding downstream users a behavior change could break.

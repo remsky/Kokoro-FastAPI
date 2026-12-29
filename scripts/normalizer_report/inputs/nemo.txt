@@ -1,0 +1,482 @@
+2788 San Tomas Expy, Santa Clara, CA 95051
+2 San Tomas hwy, Santa, FL, 95051
+123 Smth St, City, NY
+123 Laguna Ct, Town
+1211 E Arques Ave
+708 N 1st St, San City
+12 S 1st st
+1990 for the Ata ST
+Main St.
+Nancy lived at 1428 Elm St. It was a strange place.
+(incorrect normalization) Nancy lived at 1428 Elm St. 4 doors down lived her best friend.
+1
+2
+-2
+3
+123
+13,000
+13000
+9000
+9,000
+123,000
+123000
+123,123,000
+123,000,012
+1,000,000
+1234567890123124
+978-0
+004
+124,444,234,854,823,834,553
+july 25 2012
+jul 25 2012
+1980s
+1980 s
+25 july 2012
+25 jul 2012
+22 july 2012
+25th july 2012
+25th jul 2012
+22nd july 2012
+15 january
+17 may 2010
+january 1
+june 30
+2012
+july 1506
+july 1876
+1994
+1976
+june 20 2014
+1973
+1975
+1155
+2006-08-05
+august 23 2002
+16 July 1943
+20 january
+2016-11-03
+2016/07/03
+01.10.2010
+10/06/2005
+1910s
+2000s
+25 sept.
+1000
+SEPT. 15
+JAN. 15 2020
+Jan. 15 2020
+Jan 15 2020
+jan. 15
+JAN 15 2020
+SEPTEMBER 15 twenty twenty
+11/17/05
+01/07/98
+One should go to the store on the 26th May in the evening
+'80s
+Jan-15-2020
+Jan-15
+15-01-2020
+15.01.2020
+340 A.D
+1998/2/30
+We have seen YoY growth in 2Q22
+.1665
+2.0
+2.00
+2.050
+100 million
+0.1 billion
+.1 trillion
+-0.1
+0.004
+0.1 M
+0.1 B
+0.1 K
+a.bc@gmail.com
+a@hotmail.de
+a@hotmail.fr
+a@hotmail.it
+a@aol.it
+a@msn.it
+cdf@abc.edu
+abc@gmail.abc
+abc@abc.com
+asdf123@abc.com
+a1b2@abc.com
+ab3.sdd.3@gmail.com
+email is abc1@gmail.com
+abs@nvidia.com
+email is a-1.b3_c&-d@gma4i-l.com test
+nvidia.com
+test.com
+test.abc
+http://www.ourdailynews.com.sm
+https://www.ourdailynews.com.sm
+www.ourdailynews.com.sm
+www.ourdailynews.com/123-sm
+sdf@gmail.com.sm
+sdf@gmail.com/123-sm
+sdf@gmail.abc/123-sm
+sdf@gmail.abc/123456-sm
+ourdailynews.com/12-sm
+ourdailynews.abc
+file:///c/code/NeMo/docs/build/html/processing/intro.html
+file:///photos/image.jpg
+electronic test.com and test2.uk
+https://developer.nvidia.com/drive-sim-early-access-program
+https://developer.nvidia.com/cv-cuda/early-access
+https://www.nvidia.com/dgx-basepod
+https://www.nvidia.com/dgx-basepod.sm/3
+http://www.nvidia.com/rtx-6000
+rtxprohelp@exchange.nvidia.com
+enterpriseservices@nvidia.com
+enterprise-services@nvidia.com
+https://www.nvidia.com/dgx-basepod/
+i can use your card ending in 8876
+upgrade/update
+upgrade / update
+upgrade/update/downgrade
+5.4, or 5.5
+1/2007
+12639/12640
+3 2/4
+1/4
+1/4th
+2/4th
+1/4TH
+1/3RD
+31/32
+22/3
+1/3
+2 142/1
+1/2
+2 1/2
+3 5/2
+1795 / 1805
+1-2=5
+1- 2 = 5
+y=x +1
+x +1 = y
+12kg
+12KG
+12/kg
+12kg/kg
+1 mbps
+3 mbps
+3 cc/s
+100 million kg
+a 123.2-millimeters long
+covid-19.5
+7.2-millimeter bullet
+4 1/2 lbs
+4.4x
+80 s
+2°C
+1°C
+1234-123kg
+45º&C
+41,459.00 km³
+Nancy lived on 1428 Elm St.
+Nancy lived on 1428 Elm St. It was a strange place.
+$2
+$2.00
+₩460 billion
+¥30 billion
+¥30 b
+¥30b
+¥30B
+$45 billion
+$0.2 million
+$2.5 million
+$15.2 billion
+1.436 billion yuan
+4 million yuan
+$15000
+$1
+$1.00
+$2.000
+$20
+$20.506
+$20.50
+$20.500
+$20.5
+$20.01
+$20.010
+$0.010
+$0.02
+$0.20
+$.01
+$.506
+$18
+$18925000
+$18,925,000
+$18854
+$18801
+$18875
+$18081
+$18052
+$18542
+$18519
+$18570
+$18578
+$18516
+$18482
+$18478
+$18468
+$18903
+$18929
+$18095
+$18117
+$18128
+$18125
+$18124
+$18129
+£18000
+£1.20
+£1.111
+£2.01
+$50.00-$100.00
+$1,925.21
+$1,234.123
+US $76.3 trillion
+US$76.3 trillion
+The price for each canned salmon is $5 , each bottle of peanut butter is $3
+$20/mo is what we are currently charging.
+$350/yr is the fee.
+£10/wk sounds good to us.
+$1/d is the new subscription cost.
+$0.5/hr is the total cost.
+0th
+11th
+23rd
+1000th
+1,000th
+1000000th
+9,000,000th
+1st
+1th
+2nd
+2th
+3rd
+3th
+4th
+4rd
+11st
+20th
+12th
+13th
+12nd
+13rd
+21st
+21th
+121st
+111th
+111st
+a `quote` example
+a `25` example
+single quote.'
+single quote. '4
+company's results,' said he:
+test -
+-5 test -
+abbreviation USA.
+abbreviation U.S.A.
+abbreviation. U.S.A..
+1-4=5
+&hi;&hi;
+abbreviation USA,
+23rd july, 1998
+April 29th’s meeting
+?,
+?,no
+I've 20' and 14/ they're I'm 16c.
+He's and I'm and Müller's and d'être
+here (4 June 2014). and
+``He's 50 and 2010``.
+"He's 50 and 2010".
+``test``.
+This (12 species) and...
+animals: ``cat``, ``dog``, ``lion``
+animals: (1), (2), (3)
+animals: ``cat
+animals: ``4
+non matching quotes?" "12text"
+12"
+"12's and 3'sssssss"
+This is ABC 'second
+``text 7`` text ``.
+"text 7" text ".
+"And now," he said, "He,
+a: "b", "c", "d", "e", "f" or "g".
+a: "b" "c" "d" "e" "f" or "g".
+a: ``b``, ``c``, ``d``, ``e``, ``f`` or ``g``.
+80's
+test .b@gmail.com
+123,000012
+9000,000th
+16 July, 1943
+august 23, 2002
+11:30EST
+11:30...
+11:20AM,2:40PM and 10:10PM.
+dr. Evil
+1961–1965 and (2006–2012)
+114...48
+12kg.
+<pitch=-.3>123?123</pitch>
+2!
+1!hello
+1,
+1!!!!
+(1)Hello
+ÀÁÂÃ check §- and ƛ, also ɧ
+Hi it's 5pm,4A.M.?-34. Hi,no,yes,34! 12,again,4 and NO?17 and $.01,here & there -0.004kg
+1°C.
+my email is myemail@gmail.com!
+1980-1986
+from 2-10
+2-5lb
+2-5
+2x8 m2
+2x8
+2+3
+2+3 m2
+170 - 45190
+1980-1970 kg
+5pm-7 pm
+4:00 am - 8:12 pm
+1960s-80s
+1960s-1980s
+1960-80
+mid-1980s
+mid-80s
+$250-$300
+$150.25-$250.67
+Sam II
+Chapter IV
+PART XL
+Sam and I
+t-0t25d12-f
+133-ABC
+B2A23C
+25d08A
+C24
+W2s
+1-413-te-b-1-5
+b-c-1-5-b-s-b
+MIG-25/235212-asdg
+1/f-4s
+1/f
+4s
+7-eleven
+2x
+31/31/100
+1-8090
+f++
+dfsd#sfgsfd$
+dfsd$$sfgsfd$
+$12@12%
+@12
+12@
+@mypizza
+#mytext#
+test$
+covid-19
+55-millimeters long
+a 4-kilogram bag
+100-car
+123/261788/2021
+2*8
+my pnr is t2000
+your otp is ab9453
+[HH AH0 L OW1]
+[nəkɫudɔf ˈfɫəʃt... ənd ˈfɛɫt - ˈɔɫˌweɪz ˈdɪd!]
+[poʊstˌmɑɹk]
+<breathing/>
+go <noise/> home
+go<noise/>home
+<pausing/>
+<cough/>
+<pitch=-.3>123 123</pitch>
+<singing> haleluja </singing>
++1 123-123-5678
+123-123-5678
++1-123-123-5678
++1 (123)-123-5678
++1(123) 123-5678
+(123)-123-5678
+(123) 123-5678
+123-123-5678-1111
+123-123-5678-1
+1-800-GO-U-HAUL
+1-800-GO-2-HAUL
+987.987.0.40
+call me at +1 123-123-5678
+call me at 123-123-5678
+123.123.0.40
+IP address is 123.123.0.40
+111-11-1111
+my ssn is 111-11-1111
+555.555.5555
+(555)555-5555
+01:00
+01:00 am
+01:00 a.m.
+01:00 a.m
+1 a.m.
+23:00
+1:00 a.m.
+1:00a.m.
+1.59 p.m.
+01:59 p.m.
+1:59 p.m.
+1:59 p.m. est
+1:59 p.m.est
+1:59 p.m. e.s.t
+10:00:00 p.m. e.s.t
+1:01:01
+14:10:30
+2pm-5pm
+5pm
+21:51:31
+01:01:01
+Dr. Evil
+Mrs. Norris
+DNA is
+C. S. Lewis
+tv
+and/or
+Our company offers a 401(k) retirement savings plan
+no
+May I come in?
+Yes you may.
+On the mar.
+es3
+x
+X!
+—
+aabach
+aabenraa
+aabye
+aaccessed
+aach
+aachen's
+aadri
+aafia
+aagaard
+aagadu
+aagard
+aagathadi
+aaghart's
+aalem
+a'ali
+aaliyan's
+mother-in-law
+there -0.4kg
+there- -0.4kg
+$ and 5% or %
+!1
+mar
+/$€₩£BB¥#%AA and $€₩£¥#%
+love him while we may,
+i saw (22) ducklings

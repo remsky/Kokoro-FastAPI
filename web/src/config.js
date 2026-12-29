@@ -37,17 +37,9 @@ class Config {
     }
     
     detectRootPath() {
-        const currentPath = window.location.pathname;
-
-        let rootPath = '';
-        if (currentPath.includes('/web/') || currentPath.endsWith('/web')) {
-            const webIndex = currentPath.indexOf('/web');
-            rootPath = currentPath.substring(0, webIndex);
-        } else if (currentPath.includes('/web')) {
-            rootPath = currentPath.split('/web')[0];
-        }
-        
-        this.rootPath = rootPath.replace(/\/$/, '');
+        // the last /web segment is the player's own, the root can start with /web too (/webui)
+        const match = window.location.pathname.match(/^(.*)\/web(?:\/|$)/);
+        this.rootPath = (match ? match[1] : '').replace(/\/$/, '');
         console.log('Config initialized with detected rootPath:', this.rootPath);
     }
     
