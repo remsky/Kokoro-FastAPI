@@ -19,6 +19,8 @@ Per-PR attribution and contributor credits are published automatically on the co
 - With unit normalization on, a lowercase `m` is milli for volts, amps, watts, joules and ohms: `500 mA` is "five hundred milliamps" (was "megaamps"). `MW`, `MV` etc are still mega
 - With unit normalization on, `10μF` typed with a Greek mu is "ten microfarads" (was "μ F", with the number dropped)
 - `$1` is "one dollar" and `£1` is "one pound" (was "one dollars" and "one pounds")
+- With `unit_normalization` on, a number and unit next to an underscore (`__2.5 GB__` in markdown, `timeout_500ms`) read like the spaced form instead of `GB` or the raw `500ms`
+- With `unit_normalization` on, `$5m`, `£2b` and `$10k` are "five million dollars", "two billion pounds" and "ten thousand dollars" (was "five dollars meters", "two pounds bits" and "ten dollars kelvins")
 
 ## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese
 ### Added

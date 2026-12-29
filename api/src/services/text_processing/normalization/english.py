@@ -178,9 +178,9 @@ class EnglishNormalizer(Normalizer):
         return self.URL_PATTERN.sub(handle, text)
 
     UNIT_PATTERN = re.compile(
-        r"((?<!\w)(?<!\w[.,])([+-]?)(\d{1,3}(,\d{3})*|\d+,\d+|\d+)(\.\d+)?)\s*("
+        r"((?<![^\W_])(?<![^\W_][.,])([+-]?)(\d{1,3}(,\d{3})*|\d+,\d+|\d+)(\.\d+)?)\s*("
         + "|".join(sorted(list(VALID_UNITS.keys()), reverse=True))
-        + r"""){1}(?=[^\w\d]{1}|\b)""",
+        + r"""){1}(?![^\W_])""",
         re.IGNORECASE,
     )
 
@@ -188,6 +188,11 @@ class EnglishNormalizer(Normalizer):
         def handle(u: re.Match[str]) -> str:
             unit_string = u.group(6).strip()
             unit = unit_string
+
+            # "$5m" is five million dollars, not meters: leave it to _money()
+            before = u.string[u.start() - 1 : u.start()]
+            if before in MONEY_UNITS and unit_string.casefold() in ("k", "m", "b", "t"):
+                return u.group()
 
             if unit_string.casefold() in UNIT_NAMES:
                 unit = UNIT_NAMES[unit_string.casefold()].split(" ")

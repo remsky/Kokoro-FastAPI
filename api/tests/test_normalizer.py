@@ -324,6 +324,15 @@ OPTION_CASES = [
     # pr #526
     ("It is 72 F outside", "It is seventy-two degrees fahrenheit outside", UNITS),
     ("It is 72 °F outside", "It is seventy-two degrees fahrenheit outside", UNITS),
+    # units glued to an underscore
+    ("cable_10m_long", "cable ten meters long", UNITS),
+    ("timeout_500ms", "timeout five hundred milliseconds", UNITS),
+    # k, m, b and t after an amount of money are thousands, millions...
+    ("Raised $5m today", "Raised five million dollars today", UNITS),
+    ("Lost $-5m today", "Lost minus five million dollars today", UNITS),
+    ("_£2b_ fund", " two billion pounds fund", UNITS),
+    ("Costs $10k", "Costs ten thousand dollars", UNITS),
+    ("$5 for 5m of rope", "five dollars for five meters of rope", UNITS),
     # misspelled or wrong names in VALID_UNITS
     ("Add 5 ml of water", "Add five milliliters of water", UNITS),
     ("It moves 2 mm/s", "It moves two millimeters per second", UNITS),
