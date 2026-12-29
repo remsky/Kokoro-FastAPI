@@ -10,6 +10,7 @@ Per-PR attribution and contributor credits are published automatically on the co
 
 ### Fixed
 - The web player works behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`. It used to take an empty root path there, so the voice list and every request went to the wrong URL
+- A decimal written without a leading zero is read without one: `.45` is "point four five", not "zero point four five" (#601)
 - Four-digit numbers with a zero in the tens place are read like years: `1900` is "nineteen hundred" (was "nineteen zero") and `1903` is "nineteen oh three" (was "nineteen three")
 - A range written with an en dash reads like one written with a hyphen: `10–20` is "ten to twenty" (was "ten- twenty")
 - A clock time is no longer read out of the middle of a longer number: `ISO 27001:2022` was "ISO 270one twenty22", and is now "ISO twenty-seven thousand and one:twenty twenty-two"
