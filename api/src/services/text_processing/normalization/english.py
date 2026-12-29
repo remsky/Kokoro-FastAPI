@@ -8,6 +8,7 @@ import inflect
 from .base import Normalizer
 from .english_data import (
     INFLECT_NOUNS,
+    MILLI_UNITS,
     MONEY_UNITS,
     SYMBOL_REPLACEMENTS,
     VALID_TLDS,
@@ -17,6 +18,9 @@ from .english_data import (
 INFLECT_ENGINE = inflect.engine()
 for singular, plural in INFLECT_NOUNS.items():
     INFLECT_ENGINE.defnoun(singular, plural)
+
+# Units match case-insensitively; casefold also folds the micro sign into Greek mu.
+UNIT_NAMES = {unit.casefold(): name for unit, name in VALID_UNITS.items()}
 
 
 def conditional_int(number: float, threshold: float = 0.00001):
@@ -41,7 +45,14 @@ def translate_multiplier(multiplier: str) -> str:
 
 def split_four_digit(number: float):
     digits = str(conditional_int(number))
-    return f"{INFLECT_ENGINE.number_to_words(digits[:2])} {INFLECT_ENGINE.number_to_words(digits[2:])}"
+    high = INFLECT_ENGINE.number_to_words(digits[:2])
+    low = digits[2:]
+    # inflect reads "00" as "zero" and "05" as "five"
+    if low == "00":
+        return f"{high} hundred"
+    if low.startswith("0"):
+        return f"{high} oh {INFLECT_ENGINE.number_to_words(low)}"
+    return f"{high} {INFLECT_ENGINE.number_to_words(low)}"
 
 
 def unchanged_on_error(handler):
@@ -167,9 +178,9 @@ class EnglishNormalizer(Normalizer):
         return self.URL_PATTERN.sub(handle, text)
 
     UNIT_PATTERN = re.compile(
-        r"((?<!\w)(?<!\w[.,])([+-]?)(\d{1,3}(,\d{3})*|\d+,\d+|\d+)(\.\d+)?)\s*("
+        r"((?<![^\W_])(?<![^\W_][.,])([+-]?)(\d{1,3}(,\d{3})*|\d+,\d+|\d+)(\.\d+)?)\s*("
         + "|".join(sorted(list(VALID_UNITS.keys()), reverse=True))
-        + r"""){1}(?=[^\w\d]{1}|\b)""",
+        + r"""){1}(?![^\W_])""",
         re.IGNORECASE,
     )
 
@@ -178,8 +189,15 @@ class EnglishNormalizer(Normalizer):
             unit_string = u.group(6).strip()
             unit = unit_string
 
-            if unit_string.lower() in VALID_UNITS:
-                unit = VALID_UNITS[unit_string.lower()].split(" ")
+            # "$5m" is five million dollars, not meters: leave it to _money()
+            before = u.string[u.start() - 1 : u.start()]
+            if before in MONEY_UNITS and unit_string.casefold() in ("k", "m", "b", "t"):
+                return u.group()
+
+            if unit_string.casefold() in UNIT_NAMES:
+                unit = UNIT_NAMES[unit_string.casefold()].split(" ")
+                if unit_string.startswith("m"):
+                    unit[0] = MILLI_UNITS.get(unit[0], unit[0])
 
                 # Handles the B vs b case
                 if unit[0].endswith("bit"):
@@ -214,11 +232,26 @@ class EnglishNormalizer(Normalizer):
 
         return self.PHONE_PATTERN.sub(handle, text)
 
+    def cjk_punctuation(self, text: str) -> str:
+        # the base pass maps an en dash to "- ", hiding ranges like 10–20 from numbers()
+        text = re.sub(r"(?<=\d)–(?=\d)", " to ", text)
+        return super().cjk_punctuation(text)
+
     TIME_PATTERN = re.compile(
-        r"([0-9]{1,2} ?: ?[0-9]{2}( ?: ?[0-9]{2})?)( ?(pm|am)\b)?", re.IGNORECASE
+        r"(?<!\d)([0-9]{1,2} ?: ?[0-9]{2}( ?: ?[0-9]{2})?)(?!\d)( ?(pm|am)\b)?",
+        re.IGNORECASE,
+    )
+
+    # a hyphen between two times is a range, like the plain number range in numbers()
+    TIME_RANGE_PATTERN = re.compile(
+        r"(?<![\d:])(\d{1,2} ?: ?\d{2}(?: ?: ?\d{2})?(?: ?(?:am|pm)\b)?)"
+        r"-(?=\d{1,2} ?: ?\d{2})",
+        re.IGNORECASE,
     )
 
     def times(self, text: str) -> str:
+        text = self.TIME_RANGE_PATTERN.sub(r"\1 to ", text)
+
         def handle(t: re.Match[str]) -> str:
             time_parts = t.group(1).split(":")
             minute = int(time_parts[1])
@@ -231,13 +264,14 @@ class EnglishNormalizer(Normalizer):
             elif minute >= 10:
                 numbers.append(minute_number)
 
-            if len(time_parts) > 2:
-                seconds = int(time_parts[2])
+            seconds = int(time_parts[2]) if len(time_parts) > 2 else 0
+            if half is None and minute == 0:
+                numbers.append("o'clock")
+            if seconds:
+                # 10:30:00 is "ten thirty", not "ten thirty and zero seconds"
                 seconds_number = INFLECT_ENGINE.number_to_words(time_parts[2].strip())
                 second_word = INFLECT_ENGINE.plural("second", seconds)
                 numbers.append(f"and {seconds_number} {second_word}")
-            elif half is None and minute == 0:
-                numbers.append("o'clock")
 
             if half:
                 numbers.append(half)
@@ -259,6 +293,9 @@ class EnglishNormalizer(Normalizer):
         text = re.sub(r"(?<=\d)S", " S", text)
         text = self._comma_groups(text)
         text = re.sub(r"(?<=\d)-(?=\d)", " to ", text)
+        # the same range between two money amounts, where the hyphen would
+        # otherwise be read as the second amount's minus sign
+        text = self.MONEY_RANGE_PATTERN.sub(r"\1 to ", text)
         # version-like sequences (2.0.1, 10.3.2) before NUMBER_PATTERN eats the first decimal
         text = self._versions(text)
         text = self._money(text)
@@ -303,6 +340,18 @@ class EnglishNormalizer(Normalizer):
         re.IGNORECASE,
     )
 
+    MONEY_RANGE_PATTERN = re.compile(
+        r"(["
+        + "".join(MONEY_UNITS.keys())
+        + r"]-?"
+        + NUMBER_BODY
+        + MONEY_MULTIPLIER
+        + r")-(?=["
+        + "".join(MONEY_UNITS.keys())
+        + r"]-?(?:\d|\.\d))",
+        re.IGNORECASE,
+    )
+
     def _money(self, text: str) -> str:
         @unchanged_on_error
         def handle(m: re.Match[str]) -> str:
@@ -318,7 +367,8 @@ class EnglishNormalizer(Normalizer):
             if multiplier != "":
                 multiplier = f" {multiplier}"
 
-            bills = INFLECT_ENGINE.plural(bill, count=number)
+            singular = abs(number) == 1 and not multiplier
+            bills = bill if singular else INFLECT_ENGINE.plural(bill)
             if number % 1 == 0 or multiplier != "":
                 whole = INFLECT_ENGINE.number_to_words(conditional_int(number))
                 return f"{whole}{multiplier} {bills}"
@@ -371,7 +421,10 @@ class EnglishNormalizer(Normalizer):
             ):
                 return split_four_digit(number)
 
-            return f"{INFLECT_ENGINE.number_to_words(number)}{multiplier}"
+            words = INFLECT_ENGINE.number_to_words(number)
+            if raw.startswith("."):
+                words = words.replace("zero point", "point", 1)
+            return f"{words}{multiplier}"
 
         return self.NUMBER_PATTERN.sub(handle, text)
 

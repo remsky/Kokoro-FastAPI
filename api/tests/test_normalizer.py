@@ -73,6 +73,9 @@ CASES = [
     ("It costs $50.", "It costs fifty dollars."),
     ("£5.50 please", "five pounds and fifty pence please"),
     ("$1 trillion", "one trillion dollars"),
+    ("It costs $1 today", "It costs one dollar today"),
+    ("It costs £1.00 today", "It costs one pound today"),
+    ("A change of -$1", "A change of minus one dollar"),
     ("Costs $1,000,000", "Costs one million dollars"),
     ("-$5", "minus five dollars"),
     # minus sign after the currency symbol
@@ -119,6 +122,18 @@ CASES = [
     ("Lap time 1:02:03", "Lap time one oh two and three seconds"),
     ("Finished in 0:05:01", "Finished in zero oh five and one second"),
     ("Logged at 12:30:15 pm", "Logged at twelve thirty and fifteen seconds pm"),
+    # part of a longer number, not a time
+    (
+        "Certified to ISO 27001:2022",
+        "Certified to ISO twenty-seven thousand and one:twenty twenty-two",
+    ),
+    ("Map port 8080:80", "Map port eighty eighty:eighty"),
+    ("Ratio 16:105", "Ratio sixteen:one hundred and five"),
+    # zero seconds are not read, and a whole hour keeps its "o'clock"
+    ("It was 10:30:00", "It was ten thirty"),
+    ("Starts at 3:00:00", "Starts at three o'clock"),
+    ("Alarm at 10:00:05", "Alarm at ten o'clock and five seconds"),
+    ("Logged at 9:00:00 am", "Logged at nine am"),
     # numbers (pr #303)
     (
         "I bought 1035 cans of soda",
@@ -148,6 +163,11 @@ CASES = [
     ),
     ("Year 1999 and 2024", "Year nineteen ninety-nine and twenty twenty-four"),
     ("in 3497", "in thirty-four ninety-seven"),
+    # a zero in the tens place is read as "hundred" or "oh", not "zero" or dropped
+    ("Built in 1900", "Built in nineteen hundred"),
+    ("Flew in 1903", "Flew in nineteen oh three"),
+    ("Back in 1601", "Back in sixteen oh one"),
+    ("Set in 2100", "Set in twenty-one hundred"),
     ("Room 1005", "Room one thousand and five"),
     # thousands separators rule out the year reading (#259)
     (
@@ -172,10 +192,26 @@ CASES = [
     ("It is 0.5 done", "It is zero point five done"),
     # ranges and dotted versions (pr #492)
     ("Pages 10-20", "Pages ten to twenty"),
+    # a hyphen range between money amounts or times reads the same way,
+    # not as a minus sign glued to the first amount
+    ("It costs $5-$10", "It costs five dollars to ten dollars"),
+    (
+        "Tickets are $5.50-$10.50",
+        "Tickets are five dollars and fifty cents to ten dollars and fifty cents",
+    ),
+    ("Open 9:00-5:00", "Open nine o'clock to five o'clock"),
+    ("From 5:30-6:30 pm", "From five thirty to six thirty pm"),
+    # an en dash range reads like a hyphen range, not "ten- twenty"
+    ("Pages 10–20", "Pages ten to twenty"),
+    ("Cook for 10–15 minutes", "Cook for ten to fifteen minutes"),
+    ("From 1990–2000", "From nineteen ninety to two thousand"),
     ("Version 2.0.1 released", "Version two point zero point one released"),
     ("Python 3.10.12", "Python three point ten point twelve"),
     ("100% sure", "one hundred percent sure"),
-    ("Only .5 left", "Only zero point five left"),
+    ("Only .5 left", "Only point five left"),
+    # no zero is read when the text has none (issue #601)
+    ("A Colt .45 revolver", "A Colt point four five revolver"),
+    ("Down to -.5 now", "Down to minus point five now"),
     ("Saved as file_1", "Saved as file one"),
     # digits glued to letters are left for the phonemizer
     ("MP3 player", "MP3 player"),
@@ -300,6 +336,39 @@ OPTION_CASES = [
     # pr #526
     ("It is 72 F outside", "It is seventy-two degrees fahrenheit outside", UNITS),
     ("It is 72 °F outside", "It is seventy-two degrees fahrenheit outside", UNITS),
+    # units glued to an underscore
+    ("cable_10m_long", "cable ten meters long", UNITS),
+    ("timeout_500ms", "timeout five hundred milliseconds", UNITS),
+    # k, m, b and t after an amount of money are thousands, millions...
+    ("Raised $5m today", "Raised five million dollars today", UNITS),
+    ("Lost $-5m today", "Lost minus five million dollars today", UNITS),
+    ("_£2b_ fund", " two billion pounds fund", UNITS),
+    ("Costs $10k", "Costs ten thousand dollars", UNITS),
+    ("$5 for 5m of rope", "five dollars for five meters of rope", UNITS),
+    # misspelled or wrong names in VALID_UNITS
+    ("Add 5 ml of water", "Add five milliliters of water", UNITS),
+    ("It moves 2 mm/s", "It moves two millimeters per second", UNITS),
+    ("It falls 3 ft/s", "It falls three feet per second", UNITS),
+    ("It falls 1 ft/s", "It falls one foot per second", UNITS),
+    ("Rain at 2 cm/h", "Rain at two centimeters per hour", UNITS),
+    ("A 5 MV line", "A five megavolts line", UNITS),
+    # the number was dropped for ohm units, whose keys are not lowercase
+    ("A 3 Ω resistor", "A three ohms resistor", UNITS),
+    ("A 1 Ω resistor", "A one ohm resistor", UNITS),
+    ("A 10kΩ resistor", "A ten kiloohms resistor", UNITS),
+    # lowercase m is milli for electrical units, but mhz and mb stay mega
+    ("A 5 mV line", "A five millivolts line", UNITS),
+    ("A 500 mA fuse", "A five hundred milliamps fuse", UNITS),
+    ("A 5 mW laser", "A five milliwatts laser", UNITS),
+    ("A 5 MW plant", "A five megawatts plant", UNITS),
+    ("A 5 mJ pulse", "A five millijoules pulse", UNITS),
+    ("A 5 mΩ shunt", "A five milliohms shunt", UNITS),
+    ("A 5 MΩ resistor", "A five megaohms resistor", UNITS),
+    ("A 5 mhz clock", "A five megahertz clock", UNITS),
+    ("A 10mb file", "A ten megabits file", UNITS),
+    # Greek mu and the micro sign
+    ("A 10\u03bcF cap", "A ten microfarads cap", UNITS),
+    ("A 10\u00b5F cap", "A ten microfarads cap", UNITS),
     (
         "Visit www.example.com",
         "Visit www-example-com",

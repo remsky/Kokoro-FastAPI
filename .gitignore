@@ -53,7 +53,7 @@ api/src/models/**/*.download
 !.claude/skills/web-contrib/
 !.claude/skills/readme-benchmarks/
 !.claude/skills/integration-tests/
-!.claude/skills/adding-normalizer/
+!.claude/skills/normalizer/
 !.claude/skills/consumer-check/
 .agents/*
 Kokoro-82M/

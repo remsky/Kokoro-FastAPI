@@ -4,6 +4,28 @@ Notable changes to this project will be documented in this file.
 
 Per-PR attribution and contributor credits are published automatically on the corresponding GitHub release page; this file is the curated, human-readable summary.
 
+## [v0.11.1] - 2026-12-29: Signed Images & Normalizer Fixes
+### Added
+- Docker images are signed with build provenance (cpu/gpu/rocm). Example check for cpu:
+  - `gh attestation verify oci://ghcr.io/remsky/kokoro-fastapi-cpu:latest --repo remsky/Kokoro-FastAPI` 
+
+### Fixed
+- The web player now works if behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`
+- Normalization fixes:
+  - Years: `1900` is "nineteen hundred" (was "nineteen zero"), `1903` is "nineteen oh three" (was "nineteen three")
+  - En dash ranges: `10–20` is "ten to twenty" (was "ten- twenty")
+  - Hyphen ranges: `$5-$10` is "five dollars to ten dollars" (was "five dollarsminus ten dollars"), same for times like `9:00-5:00`
+  - Times with seconds: `10:30:00` is "ten thirty" (was "ten thirty and zero seconds")
+  - Longer numbers with a colon, like `ISO 27001:2022`, are no longer read as a clock time
+  - Money: `$1` is "one dollar" (was "one dollars"), same for `£1`
+  - Decimals: `.45` is "point four five" (was "zero point four five") (#601)
+- Unit fixes, with unit normalization on:
+  - `500 mA` is "five hundred milliamps" (was "megaamps"), same for mV, mW, mJ and mΩ
+  - `$5m` is "five million dollars" (was "five dollars meters"), same for `$10k` and `£2b`
+  - `3 Ω`, `10kΩ` and `10μF` (Greek mu) keep their number, it used to be dropped
+  - Units next to an underscore are read, like `timeout_500ms` and `__2.5 GB__`
+  - Corrected names for `ml`, `mm/s`, `ft/s`, `cm/h` and `MV`
+
 ## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese
 ### Added
 - Brazilian Portuguese text normalization for numbers, ordinals, common currencies, dates, times, and units (#392, #598)
