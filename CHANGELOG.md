@@ -8,6 +8,9 @@ Per-PR attribution and contributor credits are published automatically on the co
 ### Added
 - Docker images are signed with build provenance. Check one with `gh attestation verify oci://ghcr.io/remsky/kokoro-fastapi-cpu:latest --repo remsky/Kokoro-FastAPI`
 
+### Changed
+- `start-gpu_mac.sh` binds the local server to `127.0.0.1` by default instead of `0.0.0.0`; set `HOST` to override
+
 ### Fixed
 - The web player works behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`. It used to take an empty root path there, so the voice list and every request went to the wrong URL
 - Four-digit numbers with a zero in the tens place are read like years: `1900` is "nineteen hundred" (was "nineteen zero") and `1903` is "nineteen oh three" (was "nineteen three")
