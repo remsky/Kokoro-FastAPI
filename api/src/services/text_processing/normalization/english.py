@@ -8,6 +8,7 @@ import inflect
 from .base import Normalizer
 from .english_data import (
     INFLECT_NOUNS,
+    MILLI_UNITS,
     MONEY_UNITS,
     SYMBOL_REPLACEMENTS,
     VALID_TLDS,
@@ -17,6 +18,9 @@ from .english_data import (
 INFLECT_ENGINE = inflect.engine()
 for singular, plural in INFLECT_NOUNS.items():
     INFLECT_ENGINE.defnoun(singular, plural)
+
+# Units match case-insensitively; casefold also folds the micro sign into Greek mu.
+UNIT_NAMES = {unit.casefold(): name for unit, name in VALID_UNITS.items()}
 
 
 def conditional_int(number: float, threshold: float = 0.00001):
@@ -41,7 +45,14 @@ def translate_multiplier(multiplier: str) -> str:
 
 def split_four_digit(number: float):
     digits = str(conditional_int(number))
-    return f"{INFLECT_ENGINE.number_to_words(digits[:2])} {INFLECT_ENGINE.number_to_words(digits[2:])}"
+    high = INFLECT_ENGINE.number_to_words(digits[:2])
+    low = digits[2:]
+    # inflect reads "00" as "zero" and "05" as "five"
+    if low == "00":
+        return f"{high} hundred"
+    if low.startswith("0"):
+        return f"{high} oh {INFLECT_ENGINE.number_to_words(low)}"
+    return f"{high} {INFLECT_ENGINE.number_to_words(low)}"
 
 
 def unchanged_on_error(handler):
@@ -178,8 +189,15 @@ class EnglishNormalizer(Normalizer):
             unit_string = u.group(6).strip()
             unit = unit_string
 
-            if unit_string.lower() in VALID_UNITS:
-                unit = VALID_UNITS[unit_string.lower()].split(" ")
+            # "$5m" is five million dollars, not meters: leave it to _money()
+            before = u.string[u.start() - 1 : u.start()]
+            if before in MONEY_UNITS and unit_string.casefold() in ("k", "m", "b", "t"):
+                return u.group()
+
+            if unit_string.casefold() in UNIT_NAMES:
+                unit = UNIT_NAMES[unit_string.casefold()].split(" ")
+                if unit_string.startswith("m"):
+                    unit[0] = MILLI_UNITS.get(unit[0], unit[0])
 
                 # Handles the B vs b case
                 if unit[0].endswith("bit"):
@@ -214,8 +232,14 @@ class EnglishNormalizer(Normalizer):
 
         return self.PHONE_PATTERN.sub(handle, text)
 
+    def cjk_punctuation(self, text: str) -> str:
+        # the base pass maps an en dash to "- ", hiding ranges like 10–20 from numbers()
+        text = re.sub(r"(?<=\d)–(?=\d)", " to ", text)
+        return super().cjk_punctuation(text)
+
     TIME_PATTERN = re.compile(
-        r"([0-9]{1,2} ?: ?[0-9]{2}( ?: ?[0-9]{2})?)( ?(pm|am)\b)?", re.IGNORECASE
+        r"(?<!\d)([0-9]{1,2} ?: ?[0-9]{2}( ?: ?[0-9]{2})?)(?!\d)( ?(pm|am)\b)?",
+        re.IGNORECASE,
     )
 
     def times(self, text: str) -> str:
@@ -231,13 +255,14 @@ class EnglishNormalizer(Normalizer):
             elif minute >= 10:
                 numbers.append(minute_number)
 
-            if len(time_parts) > 2:
-                seconds = int(time_parts[2])
+            seconds = int(time_parts[2]) if len(time_parts) > 2 else 0
+            if half is None and minute == 0:
+                numbers.append("o'clock")
+            if seconds:
+                # 10:30:00 is "ten thirty", not "ten thirty and zero seconds"
                 seconds_number = INFLECT_ENGINE.number_to_words(time_parts[2].strip())
                 second_word = INFLECT_ENGINE.plural("second", seconds)
                 numbers.append(f"and {seconds_number} {second_word}")
-            elif half is None and minute == 0:
-                numbers.append("o'clock")
 
             if half:
                 numbers.append(half)
@@ -291,10 +316,12 @@ class EnglishNormalizer(Normalizer):
     NUMBER_MULTIPLIER = r"((?: hundred| thousand| (?:[bm]|tr|quadr)illion|k|m|b)*)"
     MONEY_MULTIPLIER = r"((?: hundred| thousand| (?:[bm]|tr|quadr)illion|k|m|b|t)*)"
 
+    # The minus sign may come before or after the currency symbol (-$5 or $-5),
+    # but not on both sides: -$-5 is left to the other passes.
     MONEY_PATTERN = re.compile(
-        r"(-?)(["
+        r"(?:(-)|(?<!-))(["
         + "".join(MONEY_UNITS.keys())
-        + r"])"
+        + r"])((?(1)|-?))"
         + NUMBER_BODY
         + MONEY_MULTIPLIER
         + NOT_GLUED_AFTER,
@@ -305,28 +332,30 @@ class EnglishNormalizer(Normalizer):
         @unchanged_on_error
         def handle(m: re.Match[str]) -> str:
             bill, coin = MONEY_UNITS[m.group(2)]
-            number = float(m.group(3).replace(",", ""))
+            number = float(m.group(4).replace(",", ""))
 
-            if m.group(1) == "-":
+            minus = "-" if "-" in (m.group(1), m.group(3)) else ""
+            if minus:
                 number *= -1
 
-            multiplier = translate_multiplier(m.group(4))
+            multiplier = translate_multiplier(m.group(5))
 
             if multiplier != "":
                 multiplier = f" {multiplier}"
 
-            bills = INFLECT_ENGINE.plural(bill, count=number)
+            singular = abs(number) == 1 and not multiplier
+            bills = bill if singular else INFLECT_ENGINE.plural(bill)
             if number % 1 == 0 or multiplier != "":
                 whole = INFLECT_ENGINE.number_to_words(conditional_int(number))
                 return f"{whole}{multiplier} {bills}"
 
-            digits = m.group(3).replace(",", "")
+            digits = m.group(4).replace(",", "")
             if len(digits.partition(".")[2]) > 2:
                 # More than two decimals is not a cents amount ($3.499 a gallon,
                 # $0.0012 per token): read the decimal number, not 499 or 12 cents.
                 if digits.startswith("."):
                     digits = "0" + digits
-                whole = INFLECT_ENGINE.number_to_words(m.group(1) + digits)
+                whole = INFLECT_ENGINE.number_to_words(minus + digits)
                 return f"{whole} {bills}"
 
             # Read the sign on its own: floor(-1.5) is -2, and int(-0.25) drops the minus.
