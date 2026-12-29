@@ -13,6 +13,7 @@ Per-PR attribution and contributor credits are published automatically on the co
 - A decimal written without a leading zero is read without one: `.45` is "point four five", not "zero point four five" (#601)
 - Four-digit numbers with a zero in the tens place are read like years: `1900` is "nineteen hundred" (was "nineteen zero") and `1903` is "nineteen oh three" (was "nineteen three")
 - A range written with an en dash reads like one written with a hyphen: `10–20` is "ten to twenty" (was "ten- twenty")
+- A hyphen range between money amounts or times reads as a range: `$5-$10` is "five dollars to ten dollars" and `9:00-5:00` is "nine o'clock to five o'clock". Both used to glue the second value onto the first, as "five dollarsminus ten dollars"
 - A clock time is no longer read out of the middle of a longer number: `ISO 27001:2022` was "ISO 270one twenty22", and is now "ISO twenty-seven thousand and one:twenty twenty-two"
 - Times with seconds: `10:30:00` is "ten thirty" (was "ten thirty and zero seconds"), and `10:00:05` is "ten o'clock and five seconds" (was "ten and five seconds")
 - With unit normalization on, `ml`, `mm/s`, `ft/s`, `cm/h` and `MV` are read with correct names: "milliliters", "millimeters per second", "one foot per second" (was "one feet" / "three feets"), "centimeters per hour" (was "per day") and "megavolts" (was "mergavolts")

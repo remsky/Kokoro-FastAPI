@@ -192,6 +192,15 @@ CASES = [
     ("It is 0.5 done", "It is zero point five done"),
     # ranges and dotted versions (pr #492)
     ("Pages 10-20", "Pages ten to twenty"),
+    # a hyphen range between money amounts or times reads the same way,
+    # not as a minus sign glued to the first amount
+    ("It costs $5-$10", "It costs five dollars to ten dollars"),
+    (
+        "Tickets are $5.50-$10.50",
+        "Tickets are five dollars and fifty cents to ten dollars and fifty cents",
+    ),
+    ("Open 9:00-5:00", "Open nine o'clock to five o'clock"),
+    ("From 5:30-6:30 pm", "From five thirty to six thirty pm"),
     # an en dash range reads like a hyphen range, not "ten- twenty"
     ("Pages 10–20", "Pages ten to twenty"),
     ("Cook for 10–15 minutes", "Cook for ten to fifteen minutes"),
