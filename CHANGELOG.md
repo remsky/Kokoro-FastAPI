@@ -4,25 +4,27 @@ Notable changes to this project will be documented in this file.
 
 Per-PR attribution and contributor credits are published automatically on the corresponding GitHub release page; this file is the curated, human-readable summary.
 
-## [Unreleased]
+## [v0.11.1] - 2026-12-29: Signed Images & Normalizer Fixes
 ### Added
-- Docker images are signed with build provenance. Check one with `gh attestation verify oci://ghcr.io/remsky/kokoro-fastapi-cpu:latest --repo remsky/Kokoro-FastAPI`
+- Docker images are signed with build provenance (cpu/gpu/rocm). Example check for cpu:
+  - `gh attestation verify oci://ghcr.io/remsky/kokoro-fastapi-cpu:latest --repo remsky/Kokoro-FastAPI` 
 
 ### Fixed
-- The web player works behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`. It used to take an empty root path there, so the voice list and every request went to the wrong URL
-- A decimal written without a leading zero is read without one: `.45` is "point four five", not "zero point four five" (#601)
-- Four-digit numbers with a zero in the tens place are read like years: `1900` is "nineteen hundred" (was "nineteen zero") and `1903` is "nineteen oh three" (was "nineteen three")
-- A range written with an en dash reads like one written with a hyphen: `10–20` is "ten to twenty" (was "ten- twenty")
-- A hyphen range between money amounts or times reads as a range: `$5-$10` is "five dollars to ten dollars" and `9:00-5:00` is "nine o'clock to five o'clock". Both used to glue the second value onto the first, as "five dollarsminus ten dollars"
-- A clock time is no longer read out of the middle of a longer number: `ISO 27001:2022` was "ISO 270one twenty22", and is now "ISO twenty-seven thousand and one:twenty twenty-two"
-- Times with seconds: `10:30:00` is "ten thirty" (was "ten thirty and zero seconds"), and `10:00:05` is "ten o'clock and five seconds" (was "ten and five seconds")
-- With unit normalization on, `ml`, `mm/s`, `ft/s`, `cm/h` and `MV` are read with correct names: "milliliters", "millimeters per second", "one foot per second" (was "one feet" / "three feets"), "centimeters per hour" (was "per day") and "megavolts" (was "mergavolts")
-- With unit normalization on, ohm values keep their number: `3 Ω` is "three ohms" and `10kΩ` is "ten kiloohms" (was "Ω" and "k Ω", with the number dropped)
-- With unit normalization on, a lowercase `m` is milli for volts, amps, watts, joules and ohms: `500 mA` is "five hundred milliamps" (was "megaamps"). `MW`, `MV` etc are still mega
-- With unit normalization on, `10μF` typed with a Greek mu is "ten microfarads" (was "μ F", with the number dropped)
-- `$1` is "one dollar" and `£1` is "one pound" (was "one dollars" and "one pounds")
-- With `unit_normalization` on, a number and unit next to an underscore (`__2.5 GB__` in markdown, `timeout_500ms`) read like the spaced form instead of `GB` or the raw `500ms`
-- With `unit_normalization` on, `$5m`, `£2b` and `$10k` are "five million dollars", "two billion pounds" and "ten thousand dollars" (was "five dollars meters", "two pounds bits" and "ten dollars kelvins")
+- The web player now works if behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`
+- Normalization fixes:
+  - Years: `1900` is "nineteen hundred" (was "nineteen zero"), `1903` is "nineteen oh three" (was "nineteen three")
+  - En dash ranges: `10–20` is "ten to twenty" (was "ten- twenty")
+  - Hyphen ranges: `$5-$10` is "five dollars to ten dollars" (was "five dollarsminus ten dollars"), same for times like `9:00-5:00`
+  - Times with seconds: `10:30:00` is "ten thirty" (was "ten thirty and zero seconds")
+  - Longer numbers with a colon, like `ISO 27001:2022`, are no longer read as a clock time
+  - Money: `$1` is "one dollar" (was "one dollars"), same for `£1`
+  - Decimals: `.45` is "point four five" (was "zero point four five") (#601)
+- Unit fixes, with unit normalization on:
+  - `500 mA` is "five hundred milliamps" (was "megaamps"), same for mV, mW, mJ and mΩ
+  - `$5m` is "five million dollars" (was "five dollars meters"), same for `$10k` and `£2b`
+  - `3 Ω`, `10kΩ` and `10μF` (Greek mu) keep their number, it used to be dropped
+  - Units next to an underscore are read, like `timeout_500ms` and `__2.5 GB__`
+  - Corrected names for `ml`, `mm/s`, `ft/s`, `cm/h` and `MV`
 
 ## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese
 ### Added
