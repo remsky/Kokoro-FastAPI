@@ -5,8 +5,21 @@ Notable changes to this project will be documented in this file.
 Per-PR attribution and contributor credits are published automatically on the corresponding GitHub release page; this file is the curated, human-readable summary.
 
 ## [Unreleased]
+### Added
+- Docker images are signed with build provenance. Check one with `gh attestation verify oci://ghcr.io/remsky/kokoro-fastapi-cpu:latest --repo remsky/Kokoro-FastAPI`
+
 ### Fixed
+- The web player works behind a proxy prefix that starts with `/web`, like `UVICORN_ROOT_PATH=/webui`. It used to take an empty root path there, so the voice list and every request went to the wrong URL
+- Four-digit numbers with a zero in the tens place are read like years: `1900` is "nineteen hundred" (was "nineteen zero") and `1903` is "nineteen oh three" (was "nineteen three")
+- A range written with an en dash reads like one written with a hyphen: `10–20` is "ten to twenty" (was "ten- twenty")
 - A hyphen range between money amounts or times reads as a range: `$5-$10` is "five dollars to ten dollars" and `9:00-5:00` is "nine o'clock to five o'clock". Both used to glue the second value onto the first, as "five dollarsminus ten dollars"
+- A clock time is no longer read out of the middle of a longer number: `ISO 27001:2022` was "ISO 270one twenty22", and is now "ISO twenty-seven thousand and one:twenty twenty-two"
+- Times with seconds: `10:30:00` is "ten thirty" (was "ten thirty and zero seconds"), and `10:00:05` is "ten o'clock and five seconds" (was "ten and five seconds")
+- With unit normalization on, `ml`, `mm/s`, `ft/s`, `cm/h` and `MV` are read with correct names: "milliliters", "millimeters per second", "one foot per second" (was "one feet" / "three feets"), "centimeters per hour" (was "per day") and "megavolts" (was "mergavolts")
+- With unit normalization on, ohm values keep their number: `3 Ω` is "three ohms" and `10kΩ` is "ten kiloohms" (was "Ω" and "k Ω", with the number dropped)
+- With unit normalization on, a lowercase `m` is milli for volts, amps, watts, joules and ohms: `500 mA` is "five hundred milliamps" (was "megaamps"). `MW`, `MV` etc are still mega
+- With unit normalization on, `10μF` typed with a Greek mu is "ten microfarads" (was "μ F", with the number dropped)
+- `$1` is "one dollar" and `£1` is "one pound" (was "one dollars" and "one pounds")
 
 ## [v0.11.0] - 2026-12-24: Speed Stretch, Volume Leveling & Brazilian Portuguese
 ### Added

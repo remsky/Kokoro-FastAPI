@@ -110,7 +110,7 @@ Names are the field names from `api/src/core/config.py`, uppercased. Unrecognize
 | `VOICE_WEIGHT_NORMALIZATION` | `true` | Rescale combined voice weights to sum to 1 |
 | `ALLOW_LOCAL_VOICE_SAVING` | `false` | Let combined voices be downloaded (`/v1/audio/voices/combine`) and tuned voices be saved into `VOICES_DIR` (`/dev/tune` `save_voice`) |
 | `ENABLE_VOICE_TAGS` | `true` | Kill switch for `[voice:]` parsing and `/dev/dialogue` |
-| `ENABLE_WEBSOCKET_TTS` | `true` | Kill switch for the ElevenLabs and Cartesia compatible websocket routes |
+| `ENABLE_WEBSOCKET_TTS` | `true` | Kill switch for the ElevenLabs, Cartesia and OpenAI Realtime compatible websocket routes |
 
 **Text processing**
 
