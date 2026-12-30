@@ -7,11 +7,12 @@ Read [AGENTS.md](../../../AGENTS.md) and [CONTRIBUTING.md](../../../CONTRIBUTING
 
 # Benchmarks + README plots
 
-Three suites under `examples/assorted_checks/` feed the README:
+Four suites under `examples/assorted_checks/` feed the README:
 
 - `test_transcription/` - synth with a running server, transcribe with faster-whisper, report WER/CER. Short, multilingual, and long-form.
 - `benchmarks/` - RTF (processing time vs tokens) and first-token latency/timeline plots. These feed the README performance images.
 - `test_dialogue/` - multi-speaker functional checks plus the turn-length / text-length throughput sweeps. Run commands and flags live in `test_dialogue/README.md`; bench then plot with `plot_dialogue_bench.py`.
+- `test_watermark/` - detector score vs watermark strength. `bench_watermark.py` runs from the repo root env against a server with `ENABLE_WATERMARK` off, then `plot_watermark.py`.
 
 ## Prereqs
 
@@ -89,5 +90,7 @@ Copy plot outputs to `assets/` under the README's names (No stamp):
 | `assets/cpu_first_token_timeline_stream_openai.png` | `output_plots/first_token_timeline_stream_openai.png` (CPU run) |
 | `assets/gpu_dialogue_turn_length.png` | `test_dialogue/output/dialogue_turn_length.png` (GPU run; `KOKORO_DEVICE` only labels the caption) |
 | `assets/gpu_dialogue_text_length.png` | `test_dialogue/output/dialogue_text_length.png` (same run as above) |
+| `assets/watermark_spectrogram.png` | `test_watermark/output/watermark_spectrogram.png` |
+| `docs/assets/watermark_strength.png` | `test_watermark/output/watermark_strength.png` (shown in `docs/configuration.md`) |
 
 The README shows all six across three blocks (grep the asset name to find each), plus `gpu_model_unload_{short,longform}.png` from `benchmarks/benchmark_model_unload.py`. Other `gpu_first_token_*` assets exist but aren't displayed.

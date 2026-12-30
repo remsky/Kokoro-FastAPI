@@ -138,6 +138,9 @@ Names are the field names from `api/src/core/config.py`, uppercased. Unrecognize
 | `GAP_TRIM_MS` | `1` | Base trim from each streaming chunk end |
 | `DYNAMIC_GAP_TRIM_PADDING_MS` | `410` | Padding added back for dynamic gap trim |
 | `DYNAMIC_GAP_TRIM_PADDING_CHAR_MULTIPLIER` | `{".": 1, "!": 0.9, "?": 1, ",": 0.8}` | Per-punctuation scaling of that padding, dict-valued so set it in `.env` rather than a shell |
+| `ENABLE_WATERMARK` | `false` | Add an AudioSeal watermark to all generated speech, see [Watermark](#watermark). The server won't start if the weights are missing or altered |
+| `WATERMARK_MESSAGE` | `4B46` | 16-bit ID in the watermark, as 4 hex digits. Empty picks a random one at each start and logs it |
+| `WATERMARK_STRENGTH` | `1.0` | Watermark loudness, `0.75` to `1.5`. Lower is quieter but harder to detect |
 
 **Web player & CORS**
 
@@ -177,6 +180,36 @@ Names are the field names from `api/src/core/config.py`, uppercased. Unrecognize
 | `ALLOW_DEV_UNLOAD` | `false` | Expose `/dev/model`, `POST /dev/unload`, and `POST /dev/reload` |
 | `ENABLE_INNO_TUNER` | `false` | Expose `POST /dev/tune`, see [inno-tune.md](inno-tune.md) |
 | `MODEL_AUTO_UNLOAD_TIMEOUT_SECONDS` | `0.0` | Idle seconds before auto-unload; `0` disables auto-unload |
+
+## Watermark
+
+`ENABLE_WATERMARK=true` adds an [AudioSeal](https://github.com/facebookresearch/audioseal) watermark to each chunk of speech. Silent pauses are left alone, and very short clips (under half a second) are harder to detect.
+
+To check a WAV file, with `pip install audioseal scipy`:
+
+```python
+import torch
+from audioseal import AudioSeal
+from scipy.io import wavfile
+from scipy.signal import resample_poly
+
+rate, audio = wavfile.read("speech.wav")
+audio = torch.tensor(resample_poly(audio / 32768, 16000, rate), dtype=torch.float32)
+detector = AudioSeal.load_detector("audioseal_detector_16bits")
+checks = [detector.detect_watermark(audio[None, None, start:]) for start in range(0, 320, 40)]
+score, bits = max(checks, key=lambda check: check[0].item())
+print(f"{score.item():.2f}", f"{int(''.join(map(str, bits[0].tolist())), 2):04X}")  # 1.00 4B46
+```
+
+The score is the share of the clip flagged, near 0 for unmarked audio. The ID means nothing when the score is low. It checks from 8 starting points because the detector can miss the watermark in a clip that was trimmed or re-encoded.
+
+<p align="center">
+  <img src="assets/watermark_strength.png" width="80%" alt="Detector score against watermark strength for each output format">
+</p>
+
+- The ID is less reliable than the score. It almost always reads back exactly from wav and opus, but after mp3, aac or trimming it can be wrong even when the score is high, so go by the score alone
+- For your own `WATERMARK_MESSAGE`, pick IDs that differ in several digits. It is not a secret, there are only 65,536 of them
+- Re-encoding, stretching or voice cloning can weaken or remove the watermark, so a missing one proves nothing
 
 ## Text normalization
 

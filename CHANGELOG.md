@@ -4,6 +4,13 @@ Notable changes to this project will be documented in this file.
 
 Per-PR attribution and contributor credits are published automatically on the corresponding GitHub release page; this file is the curated, human-readable summary.
 
+## [Unreleased]: Audio Watermark
+### Added
+- [AudioSeal](https://github.com/facebookresearch/audioseal) watermarking for output audio, to aid detection as AI-generated. Off by default. Costs ~15% of CPU generation speed. See [docs/configuration.md](docs/configuration.md#watermark) or the README.md for details.
+  - `ENABLE_WATERMARK=true` enables watermarking server/deployment-wide on all endpoints that return audio
+  - `WATERMARK_MESSAGE` sets the 4 hex digit ID it carries (default when not set: `4B46`, "KF")
+  - `WATERMARK_STRENGTH` makes it quieter or louder, `0.75` to `1.5` (default: `1.0`)
+
 ## [v0.11.1] - 2026-12-29: Signed Images & Normalizer Fixes
 ### Added
 - Docker images are signed with build provenance (cpu/gpu/rocm). Example check for cpu:

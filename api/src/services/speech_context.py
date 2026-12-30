@@ -77,6 +77,7 @@ class SpeechContext:
         self.speed = speed
         self.options = options
         self.writer = StreamingAudioWriter(audio_format, sample_rate)
+        self.model_writer = StreamingAudioWriter("pcm", MODEL_RATE)
         self.sample_rate = sample_rate
         self.immediate = immediate
         self.emit_audio = emit_audio
@@ -162,7 +163,7 @@ class SpeechContext:
         async for chunk in self.tts_service.generate_audio_stream(
             text,
             self.voice,
-            StreamingAudioWriter("pcm", MODEL_RATE),
+            self.model_writer,
             speed=self.speed,
             output_format="pcm",
             lang_code=self.options.lang_code,

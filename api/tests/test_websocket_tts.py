@@ -22,12 +22,14 @@ SAMPLES = 2400
 class FakeService:
     def __init__(self, delay: float = 0):
         self.spoken = []
+        self.writers = []
         self.delay = delay
         self.samples = SAMPLES
         self.fail = False
 
     async def generate_audio_stream(self, text, voice, writer, **kwargs):
         self.spoken.append(text)
+        self.writers.append(writer)
         self.voice, self.speed = voice, kwargs.get("speed")
         self.kwargs = kwargs
         await asyncio.sleep(self.delay)
@@ -124,6 +126,18 @@ def test_elevenlabs_turn(service):
         assert (
             alignment["charStartTimesMs"][-1] + alignment["charDurationsMs"][-1] == 100
         )
+
+
+def test_sentences_share_the_context_sample_count(service):
+    with client.websocket_connect(el_url()) as ws:
+        for context_id in ("c1", "c2"):
+            ws.send_json({"text": "One. ", "context_id": context_id})
+            ws.send_json({"text": "Two. ", "context_id": context_id})
+            ws.send_json({"context_id": context_id, "close_context": True})
+            receive_until(ws, lambda m: m.get("isFinal"))
+    first, second, *other = service.writers
+    assert first is second
+    assert len({id(w) for w in other}) == 1 and other[0] is not first
 
 
 def test_speak_opts_out_of_per_call_silence(service):

@@ -44,7 +44,7 @@ Dockerized FastAPI wrapper for [Kokoro-82M](https://huggingface.co/hexgrad/Kokor
   - English (US/GB), Spanish, French, Hindi, Italian, Japanese, Brazilian Portuguese, Mandarin Chinese
 - ElevenLabs and Cartesia compatible websockets for voice agents (LiveKit, Pipecat)
 - Custom voicepacks via [Inno Clone-Tuner](https://github.com/remsky/inno-kokoro)
-- Optional integrated WebUI; read-along long-generation
+- Optional: integrated WebUI w/ read-along long-generation, AudioSeal watermarking
 - Inline multi-speaker generation, weighted voice mixing with short aliases, SSML support
 - Per-word, or per-chunk timestamped caption generation
 - Phoneme endpoints: generate phonemes from text, or generate audio from phonemes
@@ -423,6 +423,26 @@ Key Streaming Metrics:
 <p align="center">
 <img src="assets/format_comparison.png" width="80%" alt="Audio Format Comparison" style="border: 2px solid #333; padding: 10px;">
 </p>
+
+</details>
+
+<details>
+<summary>Audio Watermark 🧪</summary>
+
+Adds optional [AudioSeal](https://github.com/facebookresearch/audioseal) watermarking to generated audio on all endpoints, to aid detection as AI-generated.
+
+Off by default (primary users are personal projects). `ENABLE_WATERMARK=true` turns it on for every speech route.
+
+<p align="center">
+  <img src="assets/watermark_spectrogram.png" width="80%" alt="Spectrograms of a clip before and after watermarking, the watermark alone, and the detector score" style="border: 2px solid #333; padding: 10px;">
+</p>
+
+- Slows CPU generation by ~15%
+- Every clip carries a customizable short ID for the server
+    - `4B46` ("KF") by default (set via the `WATERMARK_MESSAGE` environment variable)
+- Not guaranteed to meet any specific legal requirements or regional compliance; AudioSeal has been implemented here as a feature, but you must always confirm what applies for your deployment, use case, and region.
+- Best effort: post-processing can weaken, corrupt, or potentially remove the ID and mark. Anyone can write the same ID, so it is not proof of origin.
+- Settings, limits, and detector snippet: [docs/configuration.md](docs/configuration.md#watermark)
 
 </details>
 

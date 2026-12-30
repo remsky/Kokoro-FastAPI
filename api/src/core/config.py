@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv import dotenv_values
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
@@ -44,6 +45,15 @@ class Settings(BaseSettings):
         False  # Whether to expose /dev/model, POST /dev/unload, and POST /dev/reload
     )
     enable_inno_tuner: bool = False  # Whether to expose POST /dev/tune
+    enable_watermark: bool = (
+        False  # Whether to add a faint AudioSeal watermark to generated audio
+    )
+    watermark_strength: float = Field(
+        1.0, ge=0.75, le=1.5
+    )  # Watermark loudness, lower is quieter but harder to detect after aac
+    watermark_message: str = Field(
+        "4B46", pattern="^([0-9A-Fa-f]{4})?$"
+    )  # 16-bit watermark ID as 4 hex digits ("KF"), empty for a random one per start
     model_auto_unload_timeout_seconds: float = (
         0.0  # Idle seconds before unloading; 0 disables auto-unload
     )
