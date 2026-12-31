@@ -525,7 +525,9 @@ class KokoroV1(BaseModelBackend):
             del pipeline
         self._pipelines.clear()
         self._voice_cache.clear()
-        if torch.cuda.is_available():
+        if self._device == "mps":
+            self._clear_memory()
+        elif torch.cuda.is_available():
             torch.cuda.empty_cache()
             torch.cuda.synchronize()
 
