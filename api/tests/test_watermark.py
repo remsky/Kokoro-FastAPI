@@ -1,8 +1,10 @@
 """Watermark wiring, with a stand-in for the AudioSeal generator."""
 
+import asyncio
 import hashlib
 import io
 import sys
+import time
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
@@ -16,6 +18,7 @@ from scipy.signal import resample_poly
 from api.src.core.config import Settings, settings
 from api.src.inference import watermark
 from api.src.inference.base import AudioChunk
+from api.src.inference.model_manager import ModelManager
 from api.src.services.audio import AudioService
 from api.src.services.streaming_audio_writer import StreamingAudioWriter
 from api.src.services.tts_service import TTSService
@@ -65,11 +68,43 @@ async def test_encoded_audio_is_marked_only_when_enabled(monkeypatch, generator)
     assert np.array_equal(await encode(audio), audio)
 
 
-async def test_enabled_but_not_loaded_fails_instead_of_skipping(monkeypatch):
+async def test_enabled_without_weights_fails_instead_of_skipping(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "enable_watermark", True)
+    monkeypatch.setattr(settings, "model_dir", str(tmp_path))
     monkeypatch.setattr(watermark, "_generator", None)
-    with pytest.raises(ValueError, match="AudioSeal is not loaded"):
+    with pytest.raises(ValueError, match="AudioSeal weights not found"):
         await encode(speech())
+
+
+async def test_chunks_after_a_model_unload_share_one_reload(monkeypatch, generator):
+    loads = []
+
+    def load():
+        loads.append(1)
+        time.sleep(0.05)
+        watermark._generator = generator
+        return generator
+
+    monkeypatch.setattr(watermark, "load", load)
+    audio = speech()
+    marked = await encode(audio)
+    await ModelManager().unload()
+    assert watermark._generator is None
+    outputs = await asyncio.gather(*[encode(audio) for _ in range(3)])
+    outputs.append(await encode(audio))
+    assert all(np.array_equal(output, marked) for output in outputs)
+    assert len(loads) == 1
+
+
+def test_unload_while_marking_leaves_that_chunk_marked(monkeypatch, generator):
+    def unload_midway(x, message):
+        watermark.unload()
+        return torch.full_like(x, 0.01)
+
+    monkeypatch.setattr(generator, "get_watermark", unload_midway)
+    audio = speech()
+    assert not np.array_equal(watermark.apply(audio), audio)
+    assert watermark._generator is None
 
 
 async def encode_in_chunks(audio, cuts, output_format="pcm"):
@@ -263,7 +298,7 @@ def test_batched_windows_rejoin_in_order(monkeypatch, generator, samples):
 
     monkeypatch.setattr(generator, "get_watermark", echo)
     clip = torch.arange(samples, dtype=torch.float32)
-    assert torch.equal(watermark._batched(clip, torch.zeros(1, 16)), clip)
+    assert torch.equal(watermark._batched(generator, clip, torch.zeros(1, 16)), clip)
     count = -(-samples // 80000)
     assert shapes == [((count, 1, 112000), (count, 16))]
 

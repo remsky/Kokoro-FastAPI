@@ -11,6 +11,7 @@ from loguru import logger
 from ..core import paths
 from ..core.config import settings
 from ..core.model_config import ModelConfig, model_config
+from . import watermark
 from .base import BaseModelBackend
 from .kokoro_v1 import KokoroV1
 
@@ -189,6 +190,7 @@ Model files not found! You need to download the Kokoro V1 model:
         self._idle_unload_task = None
 
     def _unload_backend_locked(self) -> bool:
+        watermark.unload()
         if self._backend is None:
             return False
         self._backend.unload()

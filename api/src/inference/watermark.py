@@ -11,6 +11,7 @@ import hashlib
 import math
 import os
 import secrets
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -28,14 +29,15 @@ WINDOW = 5 * 16000
 CONTEXT = 16000
 
 _generator = None
+_load_lock = threading.Lock()
 
 
 def weights_path() -> str:
     return os.path.join(paths.models_dir(), "v1_0", "audioseal", "generator_base.pth")
 
 
-def load() -> None:
-    """Load the pinned generator, raises if the weights are missing or altered.
+def load() -> torch.nn.Module:
+    """Load and return the pinned generator, raises if the weights are missing or altered.
 
     AudioSeal unpickles them, and reads NO_TORCH_COMPILE on import."""
     global _generator
@@ -50,13 +52,20 @@ def load() -> None:
     from audioseal import AudioSeal
 
     device = settings.get_device()
-    generator = AudioSeal.load_generator(path, nbits=16)
-    _generator = generator.to(device).eval()
+    generator = AudioSeal.load_generator(path, nbits=16).to(device).eval()
+    _generator = generator
     settings.watermark_message = settings.watermark_message or secrets.token_hex(2)
     logger.info(
         f"Watermarking generated audio with ID {settings.watermark_message.upper()}, "
         f"AudioSeal loaded on {device}"
     )
+    return generator
+
+
+def unload() -> None:
+    """Drop the generator, the next chunk to mark loads it again."""
+    global _generator
+    _generator = None
 
 
 def message_bits() -> list[int]:
@@ -65,13 +74,11 @@ def message_bits() -> list[int]:
 
 
 async def mark(audio: np.ndarray, offset: int = 0) -> np.ndarray:
-    """Watermark a chunk when enabled, raises if the generator is not loaded.
+    """Watermark a chunk when enabled, raises if the generator cannot be loaded.
 
     offset is how many samples of the stream came before it."""
     if not settings.enable_watermark:
         return audio
-    if _generator is None:
-        raise RuntimeError("ENABLE_WATERMARK is set but AudioSeal is not loaded")
     return await asyncio.to_thread(apply, audio, settings.watermark_strength, offset)
 
 
@@ -81,14 +88,16 @@ def apply(audio: np.ndarray, strength: float = 1.0, offset: int = 0) -> np.ndarr
         return audio
     lead = offset % FRAME
     samples = np.pad(audio.astype(np.float32) / 32768, (lead, 0))
-    device = next(_generator.parameters()).device
+    with _load_lock:
+        generator = _generator or load()
+    device = next(generator.parameters()).device
     clip = torch.from_numpy(resample_poly(samples, 2, 3)).to(device)
     message = torch.tensor([message_bits()], device=device)
     with torch.inference_mode():
         if _should_batch(device, len(clip)):
-            mark = _batched(clip, message)
+            mark = _batched(generator, clip, message)
         else:
-            mark = _generator.get_watermark(clip[None, None], message=message)[0, 0]
+            mark = generator.get_watermark(clip[None, None], message=message)[0, 0]
     mark = resample_poly(mark.cpu().numpy(), 3, 2)[: len(samples)]
     marked = (samples + strength * mark)[lead:]
     return np.clip(np.rint(marked * 32768), -32768, 32767).astype(np.int16)
@@ -104,7 +113,9 @@ def _should_batch(device: torch.device, samples: int) -> bool:
     )
 
 
-def _batched(clip: torch.Tensor, message: torch.Tensor) -> torch.Tensor:
+def _batched(
+    generator: torch.nn.Module, clip: torch.Tensor, message: torch.Tensor
+) -> torch.Tensor:
     """Mark a long clip as overlapping windows in one batch.
 
     AudioSeal's LSTMs step frame by frame, which leaves a GPU mostly idle."""
@@ -113,7 +124,5 @@ def _batched(clip: torch.Tensor, message: torch.Tensor) -> torch.Tensor:
     windows = torch.nn.functional.pad(clip, (CONTEXT, tail + CONTEXT)).unfold(
         0, WINDOW + 2 * CONTEXT, WINDOW
     )
-    marks = _generator.get_watermark(
-        windows[:, None], message=message.expand(count, -1)
-    )
+    marks = generator.get_watermark(windows[:, None], message=message.expand(count, -1))
     return marks[:, 0, CONTEXT:-CONTEXT].reshape(-1)[: len(clip)]
