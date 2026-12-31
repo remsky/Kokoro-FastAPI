@@ -8,6 +8,7 @@ lose the mark after a join that is out of step.
 
 import asyncio
 import hashlib
+import math
 import os
 import secrets
 from pathlib import Path
@@ -23,6 +24,8 @@ from ..core.config import settings
 WEIGHTS_SHA256 = "7a845b5fbe9364a63a3909d8ab3fe064d13a76ae4c2e983573e08c69b7b51748"
 
 FRAME = 480
+WINDOW = 5 * 16000
+CONTEXT = 16000
 
 _generator = None
 
@@ -41,6 +44,8 @@ def load() -> None:
         raise FileNotFoundError(f"AudioSeal weights not found at {path}")
     if hashlib.sha256(Path(path).read_bytes()).hexdigest() != WEIGHTS_SHA256:
         raise RuntimeError(f"checksum mismatch for AudioSeal weights at {path}")
+    if os.path.exists(f"{path}.yaml"):
+        raise RuntimeError(f"{path}.yaml would redirect AudioSeal to other weights")
     os.environ.setdefault("NO_TORCH_COMPILE", "1")
     from audioseal import AudioSeal
 
@@ -77,11 +82,38 @@ def apply(audio: np.ndarray, strength: float = 1.0, offset: int = 0) -> np.ndarr
     lead = offset % FRAME
     samples = np.pad(audio.astype(np.float32) / 32768, (lead, 0))
     device = next(_generator.parameters()).device
+    clip = torch.from_numpy(resample_poly(samples, 2, 3)).to(device)
+    message = torch.tensor([message_bits()], device=device)
     with torch.inference_mode():
-        mark = _generator.get_watermark(
-            torch.from_numpy(resample_poly(samples, 2, 3))[None, None].to(device),
-            message=torch.tensor([message_bits()], device=device),
-        )
-    mark = resample_poly(mark[0, 0].cpu().numpy(), 3, 2)[: len(samples)]
+        if _should_batch(device, len(clip)):
+            mark = _batched(clip, message)
+        else:
+            mark = _generator.get_watermark(clip[None, None], message=message)[0, 0]
+    mark = resample_poly(mark.cpu().numpy(), 3, 2)[: len(samples)]
     marked = (samples + strength * mark)[lead:]
     return np.clip(np.rint(marked * 32768), -32768, 32767).astype(np.int16)
+
+
+def _should_batch(device: torch.device, samples: int) -> bool:
+    """Only on CUDA, batching is slower on CPU and untested on ROCm."""
+    return bool(
+        settings.watermark_batching
+        and device.type == "cuda"
+        and torch.version.cuda
+        and samples > WINDOW
+    )
+
+
+def _batched(clip: torch.Tensor, message: torch.Tensor) -> torch.Tensor:
+    """Mark a long clip as overlapping windows in one batch.
+
+    AudioSeal's LSTMs step frame by frame, which leaves a GPU mostly idle."""
+    count = math.ceil(len(clip) / WINDOW)
+    tail = count * WINDOW - len(clip)
+    windows = torch.nn.functional.pad(clip, (CONTEXT, tail + CONTEXT)).unfold(
+        0, WINDOW + 2 * CONTEXT, WINDOW
+    )
+    marks = _generator.get_watermark(
+        windows[:, None], message=message.expand(count, -1)
+    )
+    return marks[:, 0, CONTEXT:-CONTEXT].reshape(-1)[: len(clip)]

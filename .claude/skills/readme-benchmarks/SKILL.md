@@ -18,7 +18,7 @@ Four suites under `examples/assorted_checks/` feed the README:
 
 - A Kokoro server on `:8880`. GPU and CPU docker images both bind 8880, so swap images, never run both. Set `KOKORO_DEVICE` / `BENCH_PREFIX` to match whichever is up.
 - **Warm the server first.** cuDNN autotune cold-start inflates the first GPU run (heavy voices ~1.2s vs ~0.3s warm). Hit a couple voices (e.g. `af_heart`, `zf_xiaobei`) before capturing, or discard the first pass.
-- `examples/` has its own uv venv. Run everything from **inside `examples/`** (`cd examples`), not the root `.venv`. The first-token script also needs `examples/` as cwd for its audio path.
+- `examples/` has its own uv venv. Run everything except `bench_watermark.py` from **inside `examples/`** (`cd examples`), not the root `.venv`. The first-token script also needs `examples/` as cwd for its audio path.
 
 ```bash
 cd examples
@@ -93,4 +93,4 @@ Copy plot outputs to `assets/` under the README's names (No stamp):
 | `assets/watermark_spectrogram.png` | `test_watermark/output/watermark_spectrogram.png` |
 | `docs/assets/watermark_strength.png` | `test_watermark/output/watermark_strength.png` (shown in `docs/configuration.md`) |
 
-The README shows all six across three blocks (grep the asset name to find each), plus `gpu_model_unload_{short,longform}.png` from `benchmarks/benchmark_model_unload.py`. Other `gpu_first_token_*` assets exist but aren't displayed.
+The README shows all of these except `watermark_strength.png` (grep the asset name to find each), plus `gpu_model_unload_{short,longform}.png` from `benchmarks/benchmark_model_unload.py`. Other `gpu_first_token_*` assets exist but aren't displayed.

@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     watermark_message: str = Field(
         "4B46", pattern="^([0-9A-Fa-f]{4})?$"
     )  # 16-bit watermark ID as 4 hex digits ("KF"), empty for a random one per start
+    watermark_batching: bool = True  # Whether to watermark long chunks in batches on CUDA, faster but more VRAM
     model_auto_unload_timeout_seconds: float = (
         0.0  # Idle seconds before unloading; 0 disables auto-unload
     )

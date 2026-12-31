@@ -141,6 +141,7 @@ Names are the field names from `api/src/core/config.py`, uppercased. Unrecognize
 | `ENABLE_WATERMARK` | `false` | Add an AudioSeal watermark to all generated speech, see [Watermark](#watermark). The server won't start if the weights are missing or altered |
 | `WATERMARK_MESSAGE` | `4B46` | 16-bit ID in the watermark, as 4 hex digits. Empty picks a random one at each start and logs it |
 | `WATERMARK_STRENGTH` | `1.0` | Watermark loudness, `0.75` to `1.5`. Lower is quieter but harder to detect |
+| `WATERMARK_BATCHING` | `true` | CUDA only. `false` saves ~300 MiB of VRAM on long text, but watermarking is slower |
 
 **Web player & CORS**
 

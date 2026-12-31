@@ -6,10 +6,11 @@ Per-PR attribution and contributor credits are published automatically on the co
 
 ## [Unreleased]: Audio Watermark
 ### Added
-- [AudioSeal](https://github.com/facebookresearch/audioseal) watermarking for output audio, to aid detection as AI-generated. Off by default. Costs ~15% of CPU generation speed. See [docs/configuration.md](docs/configuration.md#watermark) or the README.md for details.
+- [AudioSeal](https://github.com/facebookresearch/audioseal) watermarking for output audio, to aid detection as AI-generated. Off by default. Slows generation by ~15% on CPU, ~35% on CUDA. See [docs/configuration.md](docs/configuration.md#watermark) or the README.md for details.
   - `ENABLE_WATERMARK=true` enables watermarking server/deployment-wide on all endpoints that return audio
   - `WATERMARK_MESSAGE` sets the 4 hex digit ID it carries (default when not set: `4B46`, "KF")
   - `WATERMARK_STRENGTH` makes it quieter or louder, `0.75` to `1.5` (default: `1.0`)
+  - `WATERMARK_BATCHING=false` saves ~300 MiB of VRAM on long text, but slows CUDA generation by ~55% instead of ~35% (default: `true`)
 
 ## [v0.11.1] - 2026-12-29: Signed Images & Normalizer Fixes
 ### Added

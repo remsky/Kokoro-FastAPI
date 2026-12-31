@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 import torch
 from fastapi.testclient import TestClient
+from scipy.signal import resample_poly
 
 from api.src.core.config import Settings, settings
 from api.src.inference import watermark
@@ -135,6 +136,32 @@ async def test_real_detector_reads_chunked_speech(monkeypatch, output_format):
         assert bits[0].tolist() == watermark.message_bits()
 
 
+@pytest.mark.integration
+def test_real_detector_reads_batched_windows(monkeypatch):
+    monkeypatch.setattr(settings, "watermark_message", "0F5C")
+    monkeypatch.setattr(watermark, "_generator", None)
+    monkeypatch.setattr(watermark, "_should_batch", lambda *_: True)
+    watermark.load()
+    from audioseal import AudioSeal
+
+    detector = AudioSeal.load_detector("audioseal_detector_16bits", nbits=16).eval()
+    sample = Path(__file__).parents[2] / "examples/voice_samples/speech_af.mp3"
+    resampler = av.AudioResampler("s16", "mono", 24000)
+    with av.open(str(sample)) as container:
+        audio = np.concatenate(
+            [
+                part.to_ndarray()[0]
+                for frame in container.decode(audio=0)
+                for part in resampler.resample(frame)
+            ]
+        )
+    marked = resample_poly(watermark.apply(audio) / 32768, 2, 3).astype(np.float32)
+    with torch.inference_mode():
+        score, bits = detector.detect_watermark(torch.from_numpy(marked)[None, None])
+    assert score > 0.95
+    assert bits[0].tolist() == watermark.message_bits()
+
+
 async def test_strength_scales_the_mark(monkeypatch, generator):
     audio = speech()
     monkeypatch.setattr(settings, "watermark_strength", 1.5)
@@ -226,6 +253,39 @@ def test_length_and_dtype_are_kept(generator, samples):
     assert (len(marked), marked.dtype) == (samples, np.int16)
 
 
+@pytest.mark.parametrize("samples", [80001, 160000, 403217])
+def test_batched_windows_rejoin_in_order(monkeypatch, generator, samples):
+    shapes = []
+
+    def echo(x, message):
+        shapes.append((x.shape, message.shape))
+        return x
+
+    monkeypatch.setattr(generator, "get_watermark", echo)
+    clip = torch.arange(samples, dtype=torch.float32)
+    assert torch.equal(watermark._batched(clip, torch.zeros(1, 16)), clip)
+    count = -(-samples // 80000)
+    assert shapes == [((count, 1, 112000), (count, 16))]
+
+
+@pytest.mark.parametrize(
+    "enabled, device, cuda, samples, expected",
+    [
+        (True, "cuda", "12.6", 80001, True),
+        (True, "cuda", "12.6", 80000, False),
+        (False, "cuda", "12.6", 80001, False),
+        (True, "cuda", None, 80001, False),
+        (True, "cpu", "12.6", 80001, False),
+    ],
+)
+def test_batching_is_cuda_only_and_optional(
+    monkeypatch, enabled, device, cuda, samples, expected
+):
+    monkeypatch.setattr(settings, "watermark_batching", enabled)
+    monkeypatch.setattr(torch.version, "cuda", cuda)
+    assert watermark._should_batch(torch.device(device), samples) is expected
+
+
 def test_full_scale_audio_clips_instead_of_wrapping(generator):
     assert watermark.apply(np.full(4800, 32767, np.int16)).min() > 32000
 
@@ -268,4 +328,11 @@ def test_load_refuses_missing_or_altered_weights(monkeypatch, tmp_path):
     path.parent.mkdir(parents=True)
     path.write_bytes(b"swapped")
     with pytest.raises(RuntimeError, match="checksum mismatch"):
+        watermark.load()
+
+    monkeypatch.setattr(
+        watermark, "WEIGHTS_SHA256", hashlib.sha256(b"swapped").hexdigest()
+    )
+    (path.parent / "generator_base.pth.yaml").write_text("checkpoint: other.pth")
+    with pytest.raises(RuntimeError, match="other weights"):
         watermark.load()

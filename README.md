@@ -437,7 +437,7 @@ Off by default (primary users are personal projects). `ENABLE_WATERMARK=true` tu
   <img src="assets/watermark_spectrogram.png" width="80%" alt="Spectrograms of a clip before and after watermarking, the watermark alone, and the detector score" style="border: 2px solid #333; padding: 10px;">
 </p>
 
-- Slows CPU generation by ~15%
+- Slows generation by ~15% on CPU, ~35% on CUDA (still ~40x realtime on a 4060 Ti)
 - Every clip carries a customizable short ID for the server
     - `4B46` ("KF") by default (set via the `WATERMARK_MESSAGE` environment variable)
 - Not guaranteed to meet any specific legal requirements or regional compliance; AudioSeal has been implemented here as a feature, but you must always confirm what applies for your deployment, use case, and region.

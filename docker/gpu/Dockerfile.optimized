@@ -64,6 +64,8 @@ COPY --chown=appuser:appuser api/src/models ./api/src/models
 ARG DOWNLOAD_MODEL=true
 RUN if [ "$DOWNLOAD_MODEL" = "true" ]; then \
     /app/.venv/bin/python download_model.py --output api/src/models/v1_0 && \
+    test -s api/src/models/v1_0/inno_tuner/model.safetensors && \
+    test -s api/src/models/v1_0/audioseal/generator_base.pth && \
     chown -R appuser:appuser /app/api/src/models; \
     fi
 
