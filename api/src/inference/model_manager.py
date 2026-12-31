@@ -275,13 +275,6 @@ Model files not found! You need to download the Kokoro V1 model:
         except Exception as e:
             raise RuntimeError(f"Generation failed: {e}")
 
-    def unload_all(self) -> None:
-        """Unload model and free resources."""
-        self._cancel_idle_unload_timer()
-        if self._backend:
-            self._backend.unload()
-            self._backend = None
-
     async def unload(self) -> None:
         """Release model from GPU memory. Reloads automatically on next request."""
         async with self._lock:
