@@ -4,6 +4,10 @@ Notable changes to this project will be documented in this file.
 
 Per-PR attribution and contributor credits are published automatically on the corresponding GitHub release page; this file is the curated, human-readable summary.
 
+## [Unreleased]
+### Fixed
+- A voice weight can be typed into the web player's mix. It was corrected on every key press, so `2.5` turned into 10 and `0.5` into 0.15
+
 ## [v0.11.1] - 2026-12-29: Signed Images & Normalizer Fixes
 ### Added
 - Docker images are signed with build provenance (cpu/gpu/rocm). Example check for cpu:
