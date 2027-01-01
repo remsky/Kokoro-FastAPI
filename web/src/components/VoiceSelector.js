@@ -3,6 +3,8 @@ import { parseVoiceMix, suggestCastName } from '../voiceTags.js';
 
 const PINS_KEY = 'kokoro.cast-pins';
 const SORT_KEY = 'kokoro.voice-sort';
+const WEIGHT_MIN = 0.1;
+const WEIGHT_MAX = 10;
 
 function readPins() {
     try {
@@ -534,13 +536,23 @@ export class VoiceSelector {
         // Weight adjustment
         this.elements.selectedVoices.addEventListener('input', (e) => {
             if (e.target.type === 'number') {
+                const weight = parseFloat(e.target.value);
+                // a half-typed value ("0.") is left alone until the field is committed
+                if (weight >= WEIGHT_MIN && weight <= WEIGHT_MAX) {
+                    this.voiceService.updateWeight(e.target.dataset.voice, weight);
+                    this.updateCreateTagButton();
+                }
+            }
+        });
+
+        this.elements.selectedVoices.addEventListener('change', (e) => {
+            if (e.target.type === 'number') {
                 const voice = e.target.dataset.voice;
-                let weight = parseFloat(e.target.value);
-                
-                // Ensure weight is between 0.1 and 10
-                weight = Math.max(0.1, Math.min(10, weight));
+                const parsed = parseFloat(e.target.value);
+                const weight = Number.isFinite(parsed)
+                    ? Math.min(WEIGHT_MAX, Math.max(WEIGHT_MIN, parsed))
+                    : this.voiceService.getSelectedVoiceWeights().find((entry) => entry.voice === voice)?.weight ?? 1;
                 e.target.value = weight;
-                
                 this.voiceService.updateWeight(voice, weight);
                 this.updateCreateTagButton();
             }

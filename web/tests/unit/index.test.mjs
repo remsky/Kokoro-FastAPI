@@ -5,6 +5,7 @@ import './file-source-swap.test.mjs';
 import './voice-tags.test.mjs';
 import './voice-service.test.mjs';
 import './voice-selector-ime.test.mjs';
+import './voice-selector-weight.test.mjs';
 import './insert-log.test.mjs';
 import './read-along.test.mjs';
 import './read-along-timing.test.mjs';
