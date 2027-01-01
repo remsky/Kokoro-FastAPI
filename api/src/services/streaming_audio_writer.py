@@ -31,10 +31,17 @@ def set_wav_sizes(data: bytes) -> bytes:
 class StreamingAudioWriter:
     """Handles streaming audio format conversions"""
 
-    def __init__(self, format: str, sample_rate: int, channels: int = 1):
+    def __init__(
+        self,
+        format: str,
+        sample_rate: int,
+        channels: int = 1,
+        bit_rate: Optional[int] = None,
+    ):
         self.format = format.lower()
         self.sample_rate = sample_rate
         self.channels = channels
+        self.bit_rate = bit_rate or 128000
         self.bytes_written = 0
         self.pts = 0
 
@@ -69,7 +76,7 @@ class StreamingAudioWriter:
                 )
                 # Set bit_rate only for codecs where it's applicable and useful
                 if self.format in ["mp3", "aac", "opus"]:
-                    self.stream.bit_rate = 128000
+                    self.stream.bit_rate = self.bit_rate
         else:
             raise ValueError(
                 f"Unsupported format: {self.format}"

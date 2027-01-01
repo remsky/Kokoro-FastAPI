@@ -12,6 +12,9 @@ Per-PR attribution and contributor credits are published automatically on the co
   - `WATERMARK_STRENGTH` makes it quieter or louder, `0.75` to `1.5` (default: `1.0`)
   - `WATERMARK_BATCHING=false` saves ~300 MiB of VRAM on long text, but slows CUDA generation by ~55% instead of ~35% (default: `true`)
 
+### Fixed
+- ElevenLabs websocket `output_format` uses the mp3 bit rate asked for, so `mp3_44100_64` streams at 64 kbps (was always 128)
+
 ## [v0.11.1] - 2026-12-29: Signed Images & Normalizer Fixes
 ### Added
 - Docker images are signed with build provenance (cpu/gpu/rocm). Example check for cpu:
