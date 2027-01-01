@@ -183,6 +183,20 @@ target "gpu-cu128-amd64" {
     ]
 }
 
+# Jetson Orin on JetPack 7.2 (CUDA 13): cu132 torch wheels, arm64 only.
+target "gpu-cu132-arm64" {
+    inherits = ["_gpu_base"]
+    platforms = ["linux/arm64"]
+    args = {
+        CUDA_VERSION = "13.2.1"
+        GPU_EXTRA = "gpu-cu132"
+    }
+    cache-from = ["type=registry,ref=${REGISTRY}/${OWNER}/${REPO}-cache:gpu-cu132-arm64"]
+    tags = [
+        "${REGISTRY}/${OWNER}/${REPO}-gpu:${VERSION}-cu132-arm64"
+    ]
+}
+
 # AMD ROCm only supports x86
 target "rocm-amd64" {
     inherits = ["_rocm_base"]
