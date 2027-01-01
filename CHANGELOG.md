@@ -4,7 +4,7 @@ Notable changes to this project will be documented in this file.
 
 Per-PR attribution and contributor credits are published automatically on the corresponding GitHub release page; this file is the curated, human-readable summary.
 
-## [v0.12.0] - 2027-01-01: Audio Watermark
+## [v0.12.0] - 2027-01-01: Optional AudioSeal Watermarking
 ### Added
 - Optional [AudioSeal](https://github.com/facebookresearch/audioseal) watermarking for output audio, to aid detection as AI-generated.
 - Slows generation by ~15% on CPU, ~35% on CUDA. See [docs/configuration.md](docs/configuration.md#watermark) or the README.md for details.
