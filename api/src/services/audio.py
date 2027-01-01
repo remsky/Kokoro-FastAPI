@@ -8,6 +8,7 @@ import numpy as np
 from loguru import logger
 
 from ..core.config import settings
+from ..inference import watermark
 from ..inference.base import AudioChunk
 from .streaming_audio_writer import StreamingAudioWriter
 
@@ -342,6 +343,8 @@ class AudioService:
                 audio_chunk = AudioService.trim_audio(
                     audio_chunk, chunk_text, speed, is_last_chunk, normalizer
                 )
+
+            audio_chunk.audio = await watermark.mark(audio_chunk.audio, writer.pts)
 
             chunk_data = b""
             if len(audio_chunk.audio) > 0:

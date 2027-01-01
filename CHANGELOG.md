@@ -4,6 +4,17 @@ Notable changes to this project will be documented in this file.
 
 Per-PR attribution and contributor credits are published automatically on the corresponding GitHub release page; this file is the curated, human-readable summary.
 
+## [v0.12.0] - 2027-01-01: Audio Watermark
+### Added
+- [AudioSeal](https://github.com/facebookresearch/audioseal) watermarking for output audio, to aid detection as AI-generated. Off by default. Slows generation by ~15% on CPU, ~35% on CUDA. See [docs/configuration.md](docs/configuration.md#watermark) or the README.md for details.
+  - `ENABLE_WATERMARK=true` enables watermarking server/deployment-wide on all endpoints that return audio
+  - `WATERMARK_MESSAGE` sets the 4 hex digit ID it carries (default when not set: `4B46`, "KF")
+  - `WATERMARK_STRENGTH` makes it quieter or louder, `0.75` to `1.5` (default: `1.0`)
+  - `WATERMARK_BATCHING=false` saves ~300 MiB of VRAM on long text, but slows CUDA generation by ~55% instead of ~35% (default: `true`)
+
+### Fixed
+- ElevenLabs websocket `output_format` uses the mp3 bit rate asked for, so `mp3_44100_64` streams at 64 kbps (was always 128)
+
 ## [v0.11.1] - 2026-12-29: Signed Images & Normalizer Fixes
 ### Added
 - Docker images are signed with build provenance (cpu/gpu/rocm). Example check for cpu:

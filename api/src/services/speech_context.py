@@ -71,12 +71,14 @@ class SpeechContext:
         emit_audio: EmitAudio,
         emit_done: Callable[[], Awaitable[None]],
         emit_error: Callable[[str], Awaitable[None]],
+        bit_rate: Optional[int] = None,
     ):
         self.tts_service = tts_service
         self.voice = voice
         self.speed = speed
         self.options = options
-        self.writer = StreamingAudioWriter(audio_format, sample_rate)
+        self.model_writer = StreamingAudioWriter("pcm", MODEL_RATE)
+        self.writer = StreamingAudioWriter(audio_format, sample_rate, bit_rate=bit_rate)
         self.sample_rate = sample_rate
         self.immediate = immediate
         self.emit_audio = emit_audio
@@ -162,7 +164,7 @@ class SpeechContext:
         async for chunk in self.tts_service.generate_audio_stream(
             text,
             self.voice,
-            StreamingAudioWriter("pcm", MODEL_RATE),
+            self.model_writer,
             speed=self.speed,
             output_format="pcm",
             lang_code=self.options.lang_code,
