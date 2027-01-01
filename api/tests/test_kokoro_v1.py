@@ -248,11 +248,29 @@ def test_unload_with_pipelines(kokoro_backend):
     assert kokoro_backend.is_loaded
 
     # Test unload
-    kokoro_backend.unload()
+    with patch.object(kokoro_backend, "_device", "cpu"):
+        kokoro_backend.unload()
     assert not kokoro_backend.is_loaded
     assert kokoro_backend._model is None
     assert kokoro_backend._pipelines == {}  # All pipelines should be cleared
     assert kokoro_backend._voice_cache == {}  # Voice tensors should be released
+
+
+def test_mps_unload_clears_cache_after_releasing_model(kokoro_backend, monkeypatch):
+    kokoro_backend._model = MagicMock()
+    kokoro_backend._pipelines = {"a": MagicMock()}
+    kokoro_backend._voice_cache = {"af_heart.pt:mps": MagicMock()}
+
+    def check_released():
+        assert not kokoro_backend.is_loaded
+        assert not kokoro_backend._pipelines
+        assert not kokoro_backend._voice_cache
+
+    monkeypatch.setattr(kokoro_backend, "_device", "mps")
+    with patch("torch.mps.empty_cache", side_effect=check_released) as empty_cache:
+        kokoro_backend.unload()
+
+    empty_cache.assert_called_once_with()
 
 
 @pytest.mark.asyncio
