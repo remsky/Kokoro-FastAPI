@@ -160,7 +160,7 @@ target "gpu-arm64" {
         CUDA_VERSION = "12.9.1"
     }
     cache-from = ["type=registry,ref=${REGISTRY}/${OWNER}/${REPO}-cache:gpu-arm64"]
-    # aarch64 uses cu129 wheels (no cu126 aarch64 wheels exist on pytorch.org).
+    # aarch64 uses cu128 wheels (no cu126 aarch64 wheels exist on pytorch.org).
     tags = [
         "${REGISTRY}/${OWNER}/${REPO}-gpu:${VERSION}-cu129-arm64"
     ]

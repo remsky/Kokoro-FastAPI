@@ -13,6 +13,9 @@ Per-PR attribution and contributor credits are published automatically on the co
   - `WATERMARK_STRENGTH` makes it quieter or louder, `0.75` to `1.5` (default: `1.0`)
   - `WATERMARK_BATCHING=false` saves ~300 MiB of VRAM on long text, but slows CUDA generation by ~55% instead of ~35% (default: `true`)
 
+### Security
+- PyTorch is 2.10.0 on CPU and NVIDIA builds (was 2.8.0). Before 2.10.0, a crafted `.pt` file could corrupt memory and possibly run code even when loaded with `weights_only=True`, which is how voice packs load (CVE-2026-24747, #622). ROCm stays on 2.8.0 until its image moves to ROCm 7.1
+
 ### Fixed
 - ElevenLabs websocket `output_format` uses the mp3 bit rate asked for, so `mp3_44100_64` streams at 64 kbps (was always 128)
 
