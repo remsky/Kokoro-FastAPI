@@ -102,6 +102,11 @@ async def lifespan(app: FastAPI):
         logger.error(f"Failed to initialize model: {e}")
         raise
 
+    if settings.enable_watermark:
+        from .inference import watermark
+
+        await asyncio.to_thread(watermark.load)
+
     if settings.enable_inno_tuner:
         from .inference import inno_tuner
 

@@ -49,7 +49,7 @@ def test_hub_check_logs_drift_and_honours_opt_outs(monkeypatch):
     get.assert_not_called()
 
 
-def test_tuner_fetch_failure_is_not_fatal_and_hub_check_still_runs(
+def test_extra_weights_failure_is_not_fatal_and_hub_check_still_runs(
     monkeypatch, tmp_path
 ):
     def boom(_):
@@ -59,6 +59,7 @@ def test_tuner_fetch_failure_is_not_fatal_and_hub_check_still_runs(
     monkeypatch.setattr(sys, "argv", ["download_model.py", "--output", str(tmp_path)])
     monkeypatch.setattr(download_model, "download_model", lambda _: None)
     monkeypatch.setattr(download_model, "download_tuner", boom)
+    monkeypatch.setattr(download_model, "download_watermark", boom)
     monkeypatch.setattr(download_model, "check_hub", check)
     download_model.main()
     check.assert_called_once()
@@ -95,3 +96,22 @@ def test_model_download_falls_back_to_release(monkeypatch, tmp_path):
     monkeypatch.setattr(download_model, "urlretrieve", unreachable)
     with pytest.raises(OSError, match="release unreachable"):
         download_model.download_model(str(tmp_path))
+
+
+def test_watermark_download_keeps_only_weights_that_match(monkeypatch, tmp_path):
+    from api.src.inference import watermark
+
+    name = "generator_base.pth"
+    assert download_model.EXPECTED_SHA256[name] == watermark.WEIGHTS_SHA256
+
+    monkeypatch.setattr(
+        download_model, "urlretrieve", lambda _, path: Path(path).write_text("weights")
+    )
+    with pytest.raises(RuntimeError, match="checksum mismatch"):
+        download_model.download_watermark(str(tmp_path))
+    assert list((tmp_path / "audioseal").iterdir()) == []
+
+    digest = hashlib.sha256(b"weights").hexdigest()
+    monkeypatch.setattr(download_model, "EXPECTED_SHA256", {name: digest})
+    download_model.download_watermark(str(tmp_path))
+    assert (tmp_path / "audioseal" / name).read_text() == "weights"

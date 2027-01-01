@@ -123,6 +123,7 @@ class StreamingAudioWriter:
 
         if self.format == "pcm":
             # Write raw bytes
+            self.pts += len(audio_data) // self.channels
             return audio_data.tobytes()
         else:
             frame = av.AudioFrame.from_ndarray(

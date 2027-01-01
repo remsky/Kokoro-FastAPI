@@ -70,6 +70,7 @@ api/src/voices/af_jadzia.pt
 examples/assorted_checks/test_combinations/output/*
 examples/assorted_checks/test_openai/output/*
 examples/assorted_checks/test_dialogue/output/*
+examples/assorted_checks/test_watermark/output/*
 
 
 # Audio files
@@ -110,4 +111,5 @@ ROCM_TRIM.md
 Kokoro-FastAPI.code-workspace
 experiments/*
 api/src/models/v1_0/inno_tuner/
+api/src/models/v1_0/audioseal/
 .coverage.*

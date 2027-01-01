@@ -76,7 +76,9 @@ COPY --chown=appuser:appuser docker/scripts/download_model.py ./download_model.p
 COPY --chown=appuser:appuser api/src/models ./api/src/models
 ARG DOWNLOAD_MODEL=true
 RUN if [ "$DOWNLOAD_MODEL" = "true" ]; then \
-    .venv/bin/python download_model.py --output api/src/models/v1_0; \
+    .venv/bin/python download_model.py --output api/src/models/v1_0 && \
+    test -s api/src/models/v1_0/inno_tuner/model.safetensors && \
+    test -s api/src/models/v1_0/audioseal/generator_base.pth; \
     fi
 
 # model already baked above
