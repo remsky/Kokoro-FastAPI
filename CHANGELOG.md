@@ -8,6 +8,18 @@ Per-PR attribution and contributor credits are published automatically on the co
 ### Added
 - `gpu-cu132` build option for Jetson Orin on JetPack 7.2 (CUDA 13, experimental), arm64 with PyTorch 2.15. Build it with `docker buildx bake --load gpu-cu132-arm64`; existing images are unchanged
 
+## [v0.12.0] - 2027-01-01: Optional AudioSeal Watermarking
+### Added
+- Optional [AudioSeal](https://github.com/facebookresearch/audioseal) watermarking for output audio, to aid detection as AI-generated.
+- Slows generation by ~15% on CPU, ~35% on CUDA. See [docs/configuration.md](docs/configuration.md#watermark) or the README.md for details.
+  - `ENABLE_WATERMARK=true` (false by default) enables watermarking server/deployment-wide on all endpoints that return audio
+  - `WATERMARK_MESSAGE` sets the 4 hex digit ID it carries (default when not set: `4B46`, "KF")
+  - `WATERMARK_STRENGTH` makes it quieter or louder, `0.75` to `1.5` (default: `1.0`)
+  - `WATERMARK_BATCHING=false` saves ~300 MiB of VRAM on long text, but slows CUDA generation by ~55% instead of ~35% (default: `true`)
+
+### Fixed
+- ElevenLabs websocket `output_format` uses the mp3 bit rate asked for, so `mp3_44100_64` streams at 64 kbps (was always 128)
+
 ## [v0.11.1] - 2026-12-29: Signed Images & Normalizer Fixes
 ### Added
 - Docker images are signed with build provenance (cpu/gpu/rocm). Example check for cpu:

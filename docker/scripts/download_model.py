@@ -18,7 +18,9 @@ TUNER_HUB_CONFIG = (
 EXPECTED_SHA256 = {
     "kokoro-v1_0.pth": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4",
     "config.json": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
+    "generator_base.pth": "7a845b5fbe9364a63a3909d8ab3fe064d13a76ae4c2e983573e08c69b7b51748",
 }
+WATERMARK_URL = "https://huggingface.co/facebook/audioseal/resolve/3c19eba53390776cf2cc9ed5f6c9ac67ce72ecba/generator_base.pth"
 HUB_CONFIG_SHA256 = {
     KOKORO_HUB_CONFIG: EXPECTED_SHA256["config.json"],
     TUNER_HUB_CONFIG: "d0b221ee99fcce11958b56babffccc03b795c17caf297840768b837e0171a000",
@@ -152,6 +154,26 @@ def download_tuner(output_dir: str) -> None:
     logger.info(f"✓ Inno tuner weights prepared at {path}")
 
 
+def download_watermark(output_dir: str) -> None:
+    """Fetch the pinned AudioSeal generator into output_dir/audioseal, no-op if present."""
+    dest = os.path.join(output_dir, "audioseal")
+    path = os.path.join(dest, "generator_base.pth")
+    if os.path.exists(path):
+        logger.info(f"AudioSeal weights already exist at {path}")
+        return
+
+    os.makedirs(dest, exist_ok=True)
+    tmp = path + ".download"
+    try:
+        urlretrieve(WATERMARK_URL, tmp)
+        _verify_sha256("generator_base.pth", tmp)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    logger.info(f"✓ AudioSeal weights prepared at {path}")
+
+
 def _hub_get(url: str) -> bytes:
     from huggingface_hub.utils import get_session
 
@@ -192,6 +214,12 @@ def main():
         download_tuner(args.output)
     except Exception as e:
         logger.error(f"Inno tuner weights not fetched, /dev/tune will answer 503: {e}")
+    try:
+        download_watermark(args.output)
+    except Exception as e:
+        logger.error(
+            f"AudioSeal weights not fetched, ENABLE_WATERMARK=true will not start: {e}"
+        )
     check_hub()
 
 

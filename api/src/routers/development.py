@@ -6,6 +6,7 @@ from kokoro import KPipeline
 from loguru import logger
 
 from ..core.config import settings
+from ..inference import watermark
 from ..inference.model_manager import ModelBusyError
 from ..services.audio import AudioNormalizer
 from ..services.streaming_audio_writer import StreamingAudioWriter
@@ -117,6 +118,7 @@ async def generate_from_phonemes(
                 if chunk_audio is not None:
                     # Normalize audio before writing
                     normalized_audio = normalizer.normalize(chunk_audio)
+                    normalized_audio = await watermark.mark(normalized_audio)
                     # Write chunk and yield bytes
                     chunk_bytes = writer.write_chunk(normalized_audio)
                     if chunk_bytes:
