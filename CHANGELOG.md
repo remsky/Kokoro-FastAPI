@@ -13,6 +13,9 @@ Per-PR attribution and contributor credits are published automatically on the co
   - `WATERMARK_STRENGTH` makes it quieter or louder, `0.75` to `1.5` (default: `1.0`)
   - `WATERMARK_BATCHING=false` saves ~300 MiB of VRAM on long text, but slows CUDA generation by ~55% instead of ~35% (default: `true`)
 
+### Changed
+- `start-gpu_mac.sh` binds the local server to `127.0.0.1` by default instead of `0.0.0.0`; set `HOST` to override
+
 ### Fixed
 - ElevenLabs websocket `output_format` uses the mp3 bit rate asked for, so `mp3_44100_64` streams at 64 kbps (was always 128)
 
