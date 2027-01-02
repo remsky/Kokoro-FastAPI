@@ -95,6 +95,20 @@ CASES = [
     ("$0.0012 per token", "zero point zero zero one two dollars per token"),
     ("-$1.005", "minus one point zero zero five dollars"),
     ("£2.000", "two pounds"),
+    # rupees, with lakh and crore amounts and Indian digit grouping
+    ("It costs ₹500 today", "It costs five hundred rupees today"),
+    ("₹1", "one rupee"),
+    ("₹99.50", "ninety-nine rupees and fifty paise"),
+    ("₹1.01", "one rupee and one paisa"),
+    ("-₹250", "minus two hundred and fifty rupees"),
+    ("₹1,50,000", "one hundred and fifty thousand rupees"),
+    ("₹1.5 crore", "one point five crore rupees"),
+    ("₹2 lakhs", "two lakh rupees"),
+    ("₹3 lakh crore", "three lakh crore rupees"),
+    ("₹500-₹900", "five hundred rupees to nine hundred rupees"),
+    ("₹2 lakhpati", "two rupees lakhpati"),
+    ("2 lakh people", "two lakh people"),
+    ("₹" + "9" * 36, "₹" + "9" * 36),
     # issue #224
     (
         "still slated to lose $400 million.",
