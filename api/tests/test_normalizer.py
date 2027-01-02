@@ -78,6 +78,17 @@ CASES = [
     ("A change of -$1", "A change of minus one dollar"),
     ("Costs $1,000,000", "Costs one million dollars"),
     ("-$5", "minus five dollars"),
+    # the country before the symbol is said after the amount
+    ("It raised US$2.5 million", "It raised two point five million US dollars"),
+    ("(HK$5.50)", "(five Hong Kong dollars and fifty cents)"),
+    ("C$1", "one Canadian dollar"),
+    ("US$-50", "minus fifty US dollars"),
+    ("US$0.0012", "zero point zero zero one two US dollars"),
+    ("US$50-US$60", "fifty US dollars to sixty US dollars"),
+    ("a sub-US$100 phone", "a sub-one hundred US dollars phone"),
+    ("It costs US $50", "It costs US fifty dollars"),
+    # other letters stay a separate word
+    ("MX$50", "MX fifty dollars"),
     # minus sign after the currency symbol
     ("$-5", "minus five dollars"),
     ("Balance: $-1.50", "Balance: minus one dollar and fifty cents"),

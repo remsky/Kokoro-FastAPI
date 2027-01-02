@@ -7,6 +7,7 @@ import inflect
 
 from .base import Normalizer
 from .english_data import (
+    DOLLAR_PREFIXES,
     INFLECT_NOUNS,
     MILLI_UNITS,
     MONEY_UNITS,
@@ -328,12 +329,16 @@ class EnglishNormalizer(Normalizer):
     NUMBER_MULTIPLIER = r"((?: hundred| thousand| (?:[bm]|tr|quadr)illion|k|m|b)*)"
     MONEY_MULTIPLIER = r"((?: hundred| thousand| (?:[bm]|tr|quadr)illion|k|m|b|t)*)"
 
+    DOLLAR_PREFIX = r"(?<![^\W_])(?-i:" + "|".join(DOLLAR_PREFIXES) + r")(?=\$)"
+
     # The minus sign may come before or after the currency symbol (-$5 or $-5),
     # but not on both sides: -$-5 is left to the other passes.
     MONEY_PATTERN = re.compile(
-        r"(?:(-)|(?<!-))(["
+        r"("
+        + DOLLAR_PREFIX
+        + r")?(?:(-)|(?<!-))(["
         + "".join(MONEY_UNITS.keys())
-        + r"])((?(1)|-?))"
+        + r"])((?(2)|-?))"
         + NUMBER_BODY
         + MONEY_MULTIPLIER
         + NOT_GLUED_AFTER,
@@ -346,7 +351,9 @@ class EnglishNormalizer(Normalizer):
         + r"]-?"
         + NUMBER_BODY
         + MONEY_MULTIPLIER
-        + r")-(?=["
+        + r")-(?=(?:"
+        + DOLLAR_PREFIX
+        + r")?["
         + "".join(MONEY_UNITS.keys())
         + r"]-?(?:\d|\.\d))",
         re.IGNORECASE,
@@ -355,14 +362,19 @@ class EnglishNormalizer(Normalizer):
     def _money(self, text: str) -> str:
         @unchanged_on_error
         def handle(m: re.Match[str]) -> str:
-            bill, coin = MONEY_UNITS[m.group(2)]
-            number = float(m.group(4).replace(",", ""))
+            bill, coin = MONEY_UNITS[m.group(3)]
+            if m.group(1):
+                bill = f"{DOLLAR_PREFIXES[m.group(1)]} {bill}"
+            # other letters right before the amount stay a separate word
+            before = m.string[m.start() - 1 : m.start()]
+            gap = " " if before.isalpha() else ""
+            number = float(m.group(5).replace(",", ""))
 
-            minus = "-" if "-" in (m.group(1), m.group(3)) else ""
+            minus = "-" if "-" in (m.group(2), m.group(4)) else ""
             if minus:
                 number *= -1
 
-            multiplier = translate_multiplier(m.group(5))
+            multiplier = translate_multiplier(m.group(6))
 
             if multiplier != "":
                 multiplier = f" {multiplier}"
@@ -371,16 +383,16 @@ class EnglishNormalizer(Normalizer):
             bills = bill if singular else INFLECT_ENGINE.plural(bill)
             if number % 1 == 0 or multiplier != "":
                 whole = INFLECT_ENGINE.number_to_words(conditional_int(number))
-                return f"{whole}{multiplier} {bills}"
+                return f"{gap}{whole}{multiplier} {bills}"
 
-            digits = m.group(4).replace(",", "")
+            digits = m.group(5).replace(",", "")
             if len(digits.partition(".")[2]) > 2:
                 # More than two decimals is not a cents amount ($3.499 a gallon,
                 # $0.0012 per token): read the decimal number, not 499 or 12 cents.
                 if digits.startswith("."):
                     digits = "0" + digits
                 whole = INFLECT_ENGINE.number_to_words(minus + digits)
-                return f"{whole} {bills}"
+                return f"{gap}{whole} {bills}"
 
             # Read the sign on its own: floor(-1.5) is -2, and int(-0.25) drops the minus.
             sign = "minus " if number < 0 else ""
@@ -389,7 +401,7 @@ class EnglishNormalizer(Normalizer):
             bills = INFLECT_ENGINE.plural(bill, count=dollars)
             fraction = int(str(abs(number)).split(".")[-1].ljust(2, "0"))
             coins = INFLECT_ENGINE.plural(coin, count=fraction)
-            return f"{sign}{whole} {bills} and {INFLECT_ENGINE.number_to_words(fraction)} {coins}"
+            return f"{gap}{sign}{whole} {bills} and {INFLECT_ENGINE.number_to_words(fraction)} {coins}"
 
         return self.MONEY_PATTERN.sub(handle, text)
 

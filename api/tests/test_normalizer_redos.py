@@ -187,3 +187,9 @@ def test_url_normalization_preserved():
 def test_dotted_acronym_preserved():
     """The bounded acronym handler must still hyphenate 'U.S.A. b' (pr #489)."""
     assert "U-S-A-" in normalize_text("The U.S.A. beats all", OPTS)
+
+
+def test_dollar_prefix_run_is_linear():
+    """Country prefix before a money amount, alone and in a range."""
+    _assert_linear("US$5-", 5_000)
+    _assert_linear("US", 25_000)

@@ -147,3 +147,17 @@ SYMBOL_REPLACEMENTS = {
 }
 
 MONEY_UNITS = {"$": ("dollar", "cent"), "£": ("pound", "pence"), "€": ("euro", "cent")}
+
+# "US$50" is "fifty US dollars"
+DOLLAR_PREFIXES = {
+    "US": "US",
+    "C": "Canadian",
+    "CA": "Canadian",
+    "A": "Australian",
+    "AU": "Australian",
+    "NZ": "New Zealand",
+    "HK": "Hong Kong",
+    "S": "Singapore",
+    "SG": "Singapore",
+    "NT": "New Taiwan",
+}
