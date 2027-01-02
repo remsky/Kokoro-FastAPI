@@ -78,6 +78,11 @@ CASES = [
     ("A change of -$1", "A change of minus one dollar"),
     ("Costs $1,000,000", "Costs one million dollars"),
     ("-$5", "minus five dollars"),
+    # letters right before the symbol stay a separate word
+    ("It raised US$2.5 million", "It raised US two point five million dollars"),
+    ("(HK$5.50)", "(HK five dollars and fifty cents)"),
+    ("US$0.0012", "US zero point zero zero one two dollars"),
+    ("It costs US $50", "It costs US fifty dollars"),
     # minus sign after the currency symbol
     ("$-5", "minus five dollars"),
     ("Balance: $-1.50", "Balance: minus one dollar and fifty cents"),

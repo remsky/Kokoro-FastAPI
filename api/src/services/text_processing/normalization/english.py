@@ -356,6 +356,9 @@ class EnglishNormalizer(Normalizer):
         @unchanged_on_error
         def handle(m: re.Match[str]) -> str:
             bill, coin = MONEY_UNITS[m.group(2)]
+            # "US$50" is "US fifty dollars", not "USfifty dollars"
+            before = m.string[m.start() - 1 : m.start()]
+            gap = " " if before.isalpha() else ""
             number = float(m.group(4).replace(",", ""))
 
             minus = "-" if "-" in (m.group(1), m.group(3)) else ""
@@ -371,7 +374,7 @@ class EnglishNormalizer(Normalizer):
             bills = bill if singular else INFLECT_ENGINE.plural(bill)
             if number % 1 == 0 or multiplier != "":
                 whole = INFLECT_ENGINE.number_to_words(conditional_int(number))
-                return f"{whole}{multiplier} {bills}"
+                return f"{gap}{whole}{multiplier} {bills}"
 
             digits = m.group(4).replace(",", "")
             if len(digits.partition(".")[2]) > 2:
@@ -380,7 +383,7 @@ class EnglishNormalizer(Normalizer):
                 if digits.startswith("."):
                     digits = "0" + digits
                 whole = INFLECT_ENGINE.number_to_words(minus + digits)
-                return f"{whole} {bills}"
+                return f"{gap}{whole} {bills}"
 
             # Read the sign on its own: floor(-1.5) is -2, and int(-0.25) drops the minus.
             sign = "minus " if number < 0 else ""
@@ -389,7 +392,7 @@ class EnglishNormalizer(Normalizer):
             bills = INFLECT_ENGINE.plural(bill, count=dollars)
             fraction = int(str(abs(number)).split(".")[-1].ljust(2, "0"))
             coins = INFLECT_ENGINE.plural(coin, count=fraction)
-            return f"{sign}{whole} {bills} and {INFLECT_ENGINE.number_to_words(fraction)} {coins}"
+            return f"{gap}{sign}{whole} {bills} and {INFLECT_ENGINE.number_to_words(fraction)} {coins}"
 
         return self.MONEY_PATTERN.sub(handle, text)
 
