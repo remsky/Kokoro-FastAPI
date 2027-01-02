@@ -127,6 +127,7 @@ VALID_UNITS = {
 
 INFLECT_NOUNS = {
     "(.+)hertz": "$1hertz",
+    "paisa": "paise",
 }
 
 SYMBOL_REPLACEMENTS = {
@@ -146,4 +147,9 @@ SYMBOL_REPLACEMENTS = {
     "+": " plus ",
 }
 
-MONEY_UNITS = {"$": ("dollar", "cent"), "£": ("pound", "pence"), "€": ("euro", "cent")}
+MONEY_UNITS = {
+    "$": ("dollar", "cent"),
+    "£": ("pound", "pence"),
+    "€": ("euro", "cent"),
+    "₹": ("rupee", "paisa"),
+}

@@ -37,6 +37,8 @@ def translate_multiplier(multiplier: str) -> str:
         "m": "million",
         "b": "billion",
         "t": "trillion",
+        " lakhs": "lakh",
+        " crores": "crore",
     }
     if multiplier.lower() in multiplier_translation:
         return multiplier_translation[multiplier.lower()]
@@ -326,7 +328,9 @@ class EnglishNormalizer(Normalizer):
     NOT_GLUED_AFTER = r"(?![^\W_]|\.\d|,\d)"
     NUMBER_BODY = r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)"
     NUMBER_MULTIPLIER = r"((?: hundred| thousand| (?:[bm]|tr|quadr)illion|k|m|b)*)"
-    MONEY_MULTIPLIER = r"((?: hundred| thousand| (?:[bm]|tr|quadr)illion|k|m|b|t)*)"
+    MONEY_MULTIPLIER = (
+        r"((?: hundred| thousand| (?:[bm]|tr|quadr)illion| lakhs?| crores?|k|m|b|t)*)"
+    )
 
     # The minus sign may come before or after the currency symbol (-$5 or $-5),
     # but not on both sides: -$-5 is left to the other passes.

@@ -105,6 +105,7 @@ def test_pattern_floods_scale_linearly():
         "555-",
         "$1.5k",
         "$5-",
+        "₹1 lakh crore ",
         "1 thousand ",
         "1.2.3.",
         "1-",

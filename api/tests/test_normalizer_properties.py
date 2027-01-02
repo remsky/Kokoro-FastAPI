@@ -51,7 +51,7 @@ number_token = st.one_of(
 
 digit_run = st.integers(min_value=1, max_value=5000).map("9".__mul__)
 number_like = st.lists(digit_run, min_size=1, max_size=4).map(".".join)
-number_prefix = st.sampled_from(["", "-", "$", "£", "€"])
+number_prefix = st.sampled_from(["", "-", "$", "£", "€", "₹"])
 number_suffix = st.sampled_from(["", "k", "m", "%", ",000"])
 
 plain_word = st.from_regex(r"\A[a-z]{1,12}\Z").filter(

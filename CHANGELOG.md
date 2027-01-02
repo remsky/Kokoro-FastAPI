@@ -8,6 +8,9 @@ Per-PR attribution and contributor credits are published automatically on the co
 ### Added
 - `gpu-cu132` build option for Jetson Orin on JetPack 7.2 (CUDA 13, experimental), arm64 with PyTorch 2.15. Build it with `docker buildx bake --load gpu-cu132-arm64`; existing images are unchanged
 
+### Fixed
+- Rupee amounts are read like other currencies: `₹500` is "five hundred rupees" (was "rupee five hundred"), and `₹1.5 crore` is "one point five crore rupees"
+
 ## [v0.12.0] - 2027-01-01: Optional AudioSeal Watermarking
 ### Added
 - Optional [AudioSeal](https://github.com/facebookresearch/audioseal) watermarking for output audio, to aid detection as AI-generated.
